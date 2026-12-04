@@ -238,7 +238,7 @@ export async function openWebcam(opts: {
       return { width: w, height: h, data, rgba, t: performance.now(), source: opts.deviceId ?? "webcam" };
     },
     grabCheckedFrame(): GrayFrame {
-      const frame = this.grabFrame();
+      const frame = (this as WebcamHandle).grabFrame();
       const sig = checkCameraSignal(frame);
       if (!sig.ok) throw new Error(sig.error ?? "Camera video feed has no signal.");
       return frame;
