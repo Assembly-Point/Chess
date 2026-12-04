@@ -39,7 +39,8 @@ export function startOutputPage(index: number) {
     const request = document.documentElement.requestFullscreen?.();
     if (request && typeof request.catch === "function") void request.catch(() => { const hint = document.querySelector(".hint"); if (hint) hint.append(" Fullscreen was blocked; try again from this window."); });
   };
-  document.getElementById("fullscreen-output")!.addEventListener("click", fullscreen);
+  const btn = document.getElementById("fullscreen-output")!;
+  btn.addEventListener("click", fullscreen);
   document.addEventListener("dblclick", fullscreen);
   const loop = (t: number) => {
     if (calibCmd) {
@@ -56,4 +57,11 @@ export function startOutputPage(index: number) {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+  return {
+    dispose() {
+      window.removeEventListener("resize", size);
+      btn.removeEventListener("click", fullscreen);
+      document.removeEventListener("dblclick", fullscreen);
+    }
+  };
 }

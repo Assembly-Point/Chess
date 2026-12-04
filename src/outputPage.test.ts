@@ -8,9 +8,10 @@ import { startOutputPage } from "./outputPage";
 
 class Chan { static all: Chan[] = []; sent: any[] = []; onmessage: ((e: { data: any }) => void) | null = null; constructor() { Chan.all.push(this); } postMessage(m: any) { this.sent.push(m); } }
 let frames: ((t: number) => void)[];
+let dispose: (() => void) | null = null;
 beforeEach(() => { document.body.innerHTML = ""; out.made.length = 0; Chan.all = []; frames = []; localStorage.clear(); vi.stubGlobal("BroadcastChannel", Chan); vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => { frames.push(cb); return 1; }); });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const boot = (i = 0) => { startOutputPage(i); return { o: out.made[0], ch: Chan.all[0], frame: (t = 0) => frames.shift()!(t), cal: document.getElementById("c") as HTMLCanvasElement }; };
+afterEach(() => { dispose?.(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+const boot = (i = 0) => { const d = startOutputPage(i); dispose = d.dispose; return { o: out.made[0], ch: Chan.all[0], frame: (t = 0) => frames.shift()!(t), cal: document.getElementById("c") as HTMLCanvasElement }; };
 
 describe("projector output page", () => {
   it("builds a black fullscreen-ready page, reports its pixel size to the control window, and renders frames continuously", () => {
