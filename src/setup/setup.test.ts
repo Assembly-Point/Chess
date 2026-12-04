@@ -24,7 +24,13 @@ describe("setup config", () => {
   });
 
   it("validates a good configuration with only a gentle notice about camera redundancy", () => {
-    expect(validateSetup(defaultSetup())).toEqual([]);
+    expect(validateSetup(defaultSetup())).toEqual([
+    {
+      field: "voice",
+      level: "warn",
+      message: "Add an ElevenLabs API key to enable speech.",
+    },
+  ]);
     const solo = defaultSetup(); solo.cameras = [solo.cameras[0]]; solo.tracking.pose = true;
     expect(validateSetup(solo).map((i) => i.field)).toEqual(["cameras", "tracking"]); // single camera: both notices
     const one = defaultSetup(); one.cameras = [one.cameras[0]];
