@@ -8,8 +8,41 @@ import { startOutputPage } from "./outputPage";
 
 class Chan { static all: Chan[] = []; sent: any[] = []; onmessage: ((e: { data: any }) => void) | null = null; constructor() { Chan.all.push(this); } postMessage(m: any) { this.sent.push(m); } }
 let frames: ((t: number) => void)[];
-beforeEach(() => { document.body.innerHTML = ""; out.made.length = 0; Chan.all = []; frames = []; localStorage.clear(); vi.stubGlobal("BroadcastChannel", Chan); vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => { frames.push(cb); return 1; }); });
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+// Track dblclick handlers added to document so we can clean them up between tests
+const dblclickHandlers: EventListener[] = [];
+const origAddEventListener = document.addEventListener.bind(document);
+const origRemoveEventListener = document.removeEventListener.bind(document);
+beforeEach(() => {
+  document.body.innerHTML = "";
+  out.made.length = 0;
+  Chan.all = [];
+  frames = [];
+  localStorage.clear();
+  vi.stubGlobal("BroadcastChannel", Chan);
+  vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => { frames.push(cb); return 1; });
+  // Wrap addEventListener/removeEventListener to track dblclick handlers
+  dblclickHandlers.length = 0;
+  document.addEventListener = function (type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) {
+    if (type === "dblclick") dblclickHandlers.push(listener);
+    return origAddEventListener(type, listener, options);
+  };
+  document.removeEventListener = function (type: string, listener: EventListener, options?: boolean | EventListenerOptions) {
+    if (type === "dblclick") {
+      const idx = dblclickHandlers.indexOf(listener);
+      if (idx >= 0) dblclickHandlers.splice(idx, 1);
+    }
+    return origRemoveEventListener(type, listener, options);
+  };
+});
+afterEach(() => {
+  // Remove all dblclick handlers added during the test
+  for (const h of dblclickHandlers) document.removeEventListener("dblclick", h);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  // Restore original methods
+  document.addEventListener = origAddEventListener;
+  document.removeEventListener = origRemoveEventListener;
+});
 const boot = (i = 0) => { startOutputPage(i); return { o: out.made[0], ch: Chan.all[0], frame: (t = 0) => frames.shift()!(t), cal: document.getElementById("c") as HTMLCanvasElement }; };
 
 describe("projector output page", () => {
