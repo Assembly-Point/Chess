@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-10
+- Game tab: keyboard shortcuts to undo, reset, skip a move's animation, copy or download the game, and mute or adjust the narrator. Press ? for the list, which also opens on your first visit.
+  fr: Onglet de partie : des raccourcis clavier pour annuler un coup, recommencer, passer l’animation d’un coup, copier ou télécharger la partie, et couper ou régler le narrateur. Appuyez sur ? pour voir la liste, qui s’ouvre aussi à votre première visite.
 - Game tab: a Narrator button mutes the commentary, and a slider beside it sets its volume. Both are kept after a reload.
   fr: Onglet de partie : un bouton Narrator coupe les commentaires, et un curseur à côté règle leur volume. Les deux sont conservés après un rechargement.
 - Game tab: one clear camera card ("Camera blocked", "Allow camera", "Play on screen") replaces four overlapping messages.

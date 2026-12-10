@@ -296,6 +296,13 @@ export class VirtualTable {
     this.moveArms(now);
   }
 
+  /** Finishes the move being animated at once: its remaining steps all run now. */
+  skip() {
+    const steps = this.queue.sort((a, b) => a.at - b.at);
+    this.queue = [];
+    steps.forEach((q) => q.fn());
+  }
+
   /** Eases the fingertips toward the hand target (or back to rest), so arms glide instead of teleporting between squares. */
   private moveArms(now: number) {
     const dt = this.lastT === null ? 0 : Math.min(0.25, (now - this.lastT) / 1000);

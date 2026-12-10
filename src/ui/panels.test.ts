@@ -64,6 +64,12 @@ describe("TablePanel", () => {
     click(cv, 4, 6); click(cv, 4, 5); expect(virtualTable.busy).toBe(true);
     virtualTable.reset(); at(cv, "click", -1, 3); at(cv, "click", 3, 9); at(cv, "click", 9, 3); at(cv, "click", 3, -1); expect(virtualTable.busy).toBe(false);
   });
+  it("skipping a move lands it at once and leaves the table free", () => {
+    virtualTable.play("e4", 0); virtualTable.tick(600); expect(virtualTable.carried).not.toBeNull();
+    virtualTable.skip();
+    expect(virtualTable.game.history()).toEqual(["e4"]); expect(virtualTable.busy).toBe(false); expect(virtualTable.carried).toBeNull(); expect(virtualTable.hand).toBeNull();
+    virtualTable.skip(); expect(virtualTable.game.history()).toEqual(["e4"]); // nothing to skip
+  });
   it("tracks the mouse as the player's pointer over the table, margins included, and drops it on leave", () => {
     const p = new TablePanel(), cv = p.root.querySelector("canvas")!; rect(cv);
     at(cv, "mousemove", 4, 9); expect(virtualTable.pointer!.x).toBeCloseTo(4); expect(virtualTable.pointer!.y).toBeCloseTo(9);

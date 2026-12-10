@@ -74,6 +74,8 @@ import { BUILD, buildBadge, ciBadge, latestCi, type CiRun } from "./setup/buildI
 import { appMode, appTheme, onAppTheme, setAppMode, setAppTheme, type ModePref } from "./ui/appTheme";
 import { initMenuBar, menuBarHtml, setChecked } from "./ui/menubar";
 import { installJoinBadge } from "./ui/joinBadge";
+import { introduceShortcuts, useKeyboardShortcuts } from "./ui/keyboardShortcuts";
+import { nudgeNarrator, toggleNarrator } from "./ui/narratorControl";
 import { PAGES, formatRoute, parseRoute, routeTitle, sameRoute, type Route } from "./ui/route";
 import { cameraChoices, cameraChoiceValue, cameraProblem, setWebcamDevice, webcamAt } from "./ui/inputCamera";
 import { openContextMenu } from "./ui/contextMenu";
@@ -755,6 +757,7 @@ export function boot(root: HTMLElement): Boot {
   // ---- routing: the URL hash always mirrors the page (and setup step) on screen
   const stepIds = STEPS.map((x) => x.id);
   let route: Route = { page: "table" };
+  const gameShown = () => route.page === "table" && !wiz;
   /** Show `r` without touching the URL. */
   function apply(r: Route) {
     route = r;
@@ -762,6 +765,7 @@ export function boot(root: HTMLElement): Boot {
     else { if (wiz && (loadSetup()?.completed || r.page === "assistant")) closeWizard(); show(PAGES.indexOf(r.page)); }
     document.title = routeTitle(r, r.page === "settings" ? STEPS.find((x) => x.id === r.step)?.title : undefined);
     document.body.dataset.page = r.page;
+    introduceShortcuts(gameShown);
   }
   /** Navigate: show it and push a history entry so Back works. */
   function go(r: Route, replace = false) {
@@ -788,6 +792,12 @@ export function boot(root: HTMLElement): Boot {
     if (i >= 0) { e.preventDefault(); go({ page: PAGES[i] }); }
     else if (e.key === ",") { e.preventDefault(); go({ page: "settings", step: stepIds[0] }); }
   });
+
+  useKeyboardShortcuts({
+    undo: () => table.takeback(), reset: () => table.startFresh(), skip: () => virtualTable.skip(),
+    copyPgn: () => table.copyPgn(), downloadPgn: () => table.downloadPgn(), copyFen: () => table.copyFen(),
+    mute: toggleNarrator, louder: () => nudgeNarrator(5), quieter: () => nudgeNarrator(-5),
+  }, gameShown);
 
   // ---- guided setup (first run, or reopened from the top bar)
   const sfx = new Sfx(), audio = new AudioEngine();
@@ -879,7 +889,7 @@ export function boot(root: HTMLElement): Boot {
   document.getElementById("notifications")!.before(searchButton);
   document.getElementById("home")!.onclick = (e) => { e.preventDefault(); go({ page: PAGES[0] }); };
   document.getElementById("settings")!.onclick = () => go({ page: "settings", step: wiz?.stepId ?? stepIds[0] });
-  fromUrl();
+  fromUrl(); introduceShortcuts(gameShown); // a link straight to the Game tab is already the current route, so apply() did not run
 
   return { graph, editor, go, route: () => route, step, start, openWizard, wizard: () => wiz };
 }
