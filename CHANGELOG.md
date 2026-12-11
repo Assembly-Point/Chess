@@ -1,4 +1,7 @@
 # Changelog
+## 2026-12-11
+- Every error now appears on screen, including unexpected ones, with a "Copy for AI" button that copies a ready-to-paste prompt (secrets removed) for an AI assistant.
+  fr: Chaque erreur s'affiche maintenant à l'écran, y compris les erreurs inattendues, avec un bouton « Copier pour l'IA » qui copie une demande prête à coller (secrets retirés) pour un assistant IA.
 
 ## 2026-12-10
 - Every build has a version (v0.1.N) shown next to the build time, with links to new Status and Changelog pages; an Update chip appears when a newer version is deployed.

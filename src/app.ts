@@ -453,7 +453,7 @@ export function boot(root: HTMLElement): Boot {
     edits.record(graph.toJSON(), Date.now(), "restore" + Math.random());
     syncUndo();
   };
-  const importFile = (f: File) => { void f.text().then((t) => { const p = parseCe(t); if (p.ok) restore(p.graph, p.setup, "Before import"); else notify(p.error, [], "warn", { title: "Couldn't import file", details: [`File: ${f.name}`, "Chess Experience files are .json files exported from this app (Backups → Export file).", "Your current workflow was not changed."] }); }); };
+  const importFile = (f: File) => { void f.text().then((t) => { const p = parseCe(t); if (p.ok) restore(p.graph, p.setup, "Before import"); else notify(p.error, [], "warn", { title: "Couldn't import file", details: [`File: ${f.name}`, "Chess Experience files are .json files exported from this app (Backups → Export file).", "Your current workflow was not changed."], error: { doing: `Importing the file ${f.name}`, expected: "the workflow to load", happened: p.error, where: "src/setup (parseCe)" } }); }); };
   const panel = () => openBackupPanel({
     list: listBackups,
     restore: (b) => restore(b.graph, b.setup, "Before restore"),
@@ -504,7 +504,7 @@ export function boot(root: HTMLElement): Boot {
     };
     window.addEventListener("pointerdown", arm, true); window.addEventListener("keydown", arm, true);
   }
-  if (recovered) notify(`Your saved workflow could not be read, so the backup from ${ago(recovered.t)} was restored.`, [{ label: "Open backups", run: panel }], "warn", { title: "Saved workflow restored from backup", details: ["The autosaved copy was unreadable, so the most recent backup was loaded instead.", "Edits made after that backup may be missing."] });
+  if (recovered) notify(`Your saved workflow could not be read, so the backup from ${ago(recovered.t)} was restored.`, [{ label: "Open backups", run: panel }], "warn", { title: "Saved workflow restored from backup", details: ["The autosaved copy was unreadable, so the most recent backup was loaded instead.", "Edits made after that backup may be missing."], error: { doing: "Opening the app", expected: "my saved workflow to load", happened: "The saved workflow could not be read; a backup was restored", where: "src/setup/backups.ts (loadWorkflow)" } });
   else if (crashed) { addBackup("Recovered after crash", graph.toJSON(), loadSetup(), true); notify("CE did not close cleanly last time. Everything up to your last edit was autosaved.", [{ label: "Open backups", run: panel }], "warn", { title: "Recovered after unexpected exit", details: ["A recovery backup was just created from your last autosave.", "Open backups if something looks wrong."] }); }
 
   const hud = document.getElementById("hud")!, sub = document.getElementById("sub")!;
@@ -605,7 +605,7 @@ export function boot(root: HTMLElement): Boot {
     } finally { panel.stop(); label.textContent = was; btn.disabled = false; }
   };
   document.getElementById("phone")!.onclick = () => {
-    if (remote.available === false) notify("The phone connection could not be opened. Reload this page to retry. If it still fails, the server’s phone bridge may be unavailable.", [], "warn", { title: "Phone remote is not running" });
+    if (remote.available === false) notify("The phone connection could not be opened. Reload this page to retry. If it still fails, the server’s phone bridge may be unavailable.", [], "warn", { title: "Phone remote is not running", error: { doing: "Opening the phone remote", expected: "a QR code to connect a phone", happened: "The phone connection could not be opened", where: "src/remote/socket.ts (relay)" } });
     else if (remote.available === null) notify("Still checking for the phone connection. Try again in a second.", [], "info", { title: "Phone remote" });
     else {
       const away = remote.urls.some((u) => u.includes("alderoberge.com"));
