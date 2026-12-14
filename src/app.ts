@@ -240,7 +240,7 @@ export function boot(root: HTMLElement): Boot {
   const camCard = document.createElement("div"); camCard.className = "cam-card"; camCard.hidden = true; camCard.setAttribute("role", "status");
   const camTitle = document.createElement("strong"), camText = document.createElement("p"), camActs = document.createElement("div"); camActs.className = "cam-card-acts";
   const camPrimary = document.createElement("button"); camPrimary.type = "button"; camPrimary.className = "primary";
-  const camSkip = document.createElement("button"); camSkip.type = "button"; camSkip.textContent = "Play on screen"; withIcon(camSkip, "board", 14);
+  const camSkip = document.createElement("button"); camSkip.type = "button"; camSkip.textContent = "Play with the mouse"; withIcon(camSkip, "board", 14);
   camActs.append(camPrimary, camSkip); camCard.append(camTitle, camText, camActs);
   let camDismissed = false, camCardKey = "";
   camSkip.onclick = () => { camDismissed = true; paintCamCard(null); };
@@ -511,6 +511,8 @@ export function boot(root: HTMLElement): Boot {
   // ---- top bar: healthy readings live under ⋯; the Pause button holds a running scenario
   const hudMore = document.getElementById("hudmore") as HTMLButtonElement, hudMenu = document.getElementById("hudmenu")!;
   const setHudMenu = (open: boolean) => { hudMenu.hidden = !open; hudMore.setAttribute("aria-expanded", String(open)); };
+  let hudTechOpen = false; // survives the 250 ms menu rewrite
+  hudMenu.addEventListener("toggle", (e) => { const d = e.target as HTMLElement; if (d.classList?.contains("hud-tech")) hudTechOpen = (d as HTMLDetailsElement).open; }, true);
   hudMore.onclick = (e) => { e.stopPropagation(); setHudMenu(hudMenu.hidden === true); };
   document.addEventListener("click", () => setHudMenu(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setHudMenu(false); });
@@ -550,7 +552,7 @@ export function boot(root: HTMLElement): Boot {
     });
     return true;
   };
-  let lastTick = 0, lastHud = 0, lastPost = 0, lastLine = "", lastFrame = 0, frameMs = 16.7, worstMs = 0;
+  let lastTick = 0, lastHud = 0, lastPost = 0, lastLine = "", lastFrame = 0, frameMs = 16.7, worstMs = 0, slowSince = 0;
   let lastPostedBoardLighting = false;
   let lastBackup = 0, lastBeat = 0;
   let hudBarHtml = "", hudMenuHtml = "";
@@ -746,13 +748,18 @@ export function boot(root: HTMLElement): Boot {
       ];
       // One status pill says "Ready" or names the worst problem; every reading lives in its menu.
       const rank = (c: Hud) => "ryo".indexOf(c.tone.trim()[0] ?? "");
-      const problems = items.filter((c) => /[yor]/.test(c.tone)).sort((x, y) => (rank(x) < 0 ? 9 : rank(x)) - (rank(y) < 0 ? 9 : rank(y)));
+      // A passing stutter (a tab switch, a busy second) is not a problem: "Running slowly" needs 5 s of it in a row.
+      const slowNow = /[yor]/.test(fpsT + tickT); slowSince = slowNow ? slowSince || now : 0;
+      const slowLong = slowNow && now - slowSince >= 5000;
+      const problems = items.filter((c) => /[yor]/.test(c.tone) && (c.issue !== "Running slowly" || slowLong)).sort((x, y) => (rank(x) < 0 ? 9 : rank(x)) - (rank(y) < 0 ? 9 : rank(y)));
       const worst = problems[0], pillTone = worst ? worst.tone.trim() : "g", pillText = worst ? worst.issue ?? "Check details" : "Ready";
       const pillHtml = `<i class="sdot"></i><span>${pillText}</span>`, pillCls = `chip status ${pillTone}`;
       if (hudMore.dataset.sig !== pillCls + pillText) { hudMore.dataset.sig = pillCls + pillText; hudMore.className = pillCls; hudMore.innerHTML = pillHtml; hudMore.dataset.tipBody = problems.length ? problems.map((c) => c.issue ?? "Check details").filter((v, i, a) => a.indexOf(v) === i).join(", ") + ". Open for the readings." : "Everything is running normally. Open for the readings."; }
       // Rewrite only when the markup changed: replacing it every 250 ms would rebuild the chips under the pointer and drop their tooltips.
-      const menuHtml = items.map((c) => c.html).join("");
-      if (menuHtml !== hudMenuHtml) { hudMenuHtml = menuHtml; hudMenu.innerHTML = menuHtml; hudMenu.append(buildChips); }
+      // Board, move and camera readings stay up front; speed, memory and build facts fold into "Technical details".
+      const front = [items[0], items[1], items[3]], tech = items.filter((c) => !front.includes(c));
+      const menuHtml = front.map((c) => c.html).join("") + `<details class="hud-tech"${hudTechOpen ? " open" : ""}><summary>Technical details</summary>${tech.map((c) => c.html).join("")}<span id="hudtechbuild"></span></details>`;
+      if (menuHtml !== hudMenuHtml) { hudMenuHtml = menuHtml; hudMenu.innerHTML = menuHtml; hudMenu.querySelector("#hudtechbuild")!.replaceWith(buildChips); }
       syncHistChips(); syncScenarioPause();
       const l = bus.lines[bus.lines.length - 1];
       const text = l ? `${l.name}: ${l.text}` : "";
