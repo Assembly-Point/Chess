@@ -7,9 +7,12 @@ import { installUiScale } from "./ui/uiScale";
 
 import { syncFavicon } from "./ui/brandIcon";
 applyAppTheme(); onAppTheme(syncFavicon); syncFavicon(); watchSystemScheme(); installUiScale();
+import { copyForAiButton } from "./ui/copyForAi";
+import { installErrorSurface } from "./ui/errorSurface";
 import { isRemoteHash } from "./remote/protocol";
 import { mountJoinLanding, wantsJoinScreen } from "./remote/landing";
 
+installErrorSurface();
 const out = new URLSearchParams(location.search).get("output");
 if (out !== null) void import("./outputPage").then((m) => m.startOutputPage(Number(out) || 0)).catch(showStartupError);
 else if (isRemoteHash(location.hash)) startRemote();
@@ -34,5 +37,5 @@ function showStartupError(error: unknown) {
   message.setAttribute("role", "alert");
   message.textContent = `Unable to open the page. ${error instanceof Error ? error.message : String(error)}`;
   const retry = document.createElement("button"); retry.textContent = "Try again"; withIcon(retry, "refresh"); retry.onclick = () => location.reload();
-  document.getElementById("app")!.replaceChildren(message, retry);
+  document.getElementById("app")!.replaceChildren(message, retry, copyForAiButton({ doing: "Opening the page", expected: "the app to load", happened: message.textContent ?? "", error, where: "src/main.ts (startup)" }));
 }
