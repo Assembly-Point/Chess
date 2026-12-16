@@ -1,4 +1,8 @@
 # Changelog
+## 2026-12-16
+- The /brand page now has a Logotype section: the name "Chess XP" in Chakra Petch Bold, with downloads as SVG, transparent PNG and PNG on night.
+  fr: La page /brand a maintenant une section Logotype : le nom « Chess XP » en Chakra Petch Gras, à télécharger en SVG, en PNG transparent et en PNG sur fond nuit.
+
 ## 2026-12-11
 - Every error now appears on screen, including unexpected ones, with a "Copy for AI" button that copies a ready-to-paste prompt (secrets removed) for an AI assistant.
   fr: Chaque erreur s'affiche maintenant à l'écran, y compris les erreurs inattendues, avec un bouton « Copier pour l'IA » qui copie une demande prête à coller (secrets retirés) pour un assistant IA.
