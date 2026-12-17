@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10
+- The site has a /settings page to pick the theme and light, dark or system mode, and to clear saved settings, and a /status page showing the version, build, latest CI result and whether the server API answers.
+  fr: Le site a une page /settings pour choisir le thème et le mode clair, sombre ou système, et effacer les réglages enregistrés, et une page /status qui montre la version, la version compilée, le dernier résultat de CI et si l’API du serveur répond.
+
 ## 2026-12-09
 - The site has a /brand page with the Chess XP logo on dark and light, the knight alone, the brand colours with hex and rgb values, the typeface, and download links for the logo files.
   fr: Le site a une page /brand avec le logo de Chess XP sur fond sombre et clair, le cavalier seul, les couleurs de la marque avec leurs valeurs hex et rgb, la police, et des liens pour télécharger les fichiers du logo.

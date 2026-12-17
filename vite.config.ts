@@ -87,7 +87,7 @@ export default defineConfig(({ command, isPreview }) => ({
   preview: { host: true, port: 5555 },
   plugins: [remotePlugin(), collectPlugin(), previewReloadPlugin()],
   define: { __APP_VERSION__: JSON.stringify(version), __BUILD_TIME__: JSON.stringify(new Date().toISOString()), __BUILD_COMMIT__: JSON.stringify(commit) },
-  build: { target: "es2022", chunkSizeWarningLimit: 900, outDir: "dist/chess", emptyOutDir: true, rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), brand: fileURLToPath(new URL("./brand/index.html", import.meta.url)) } } },
+  build: { target: "es2022", chunkSizeWarningLimit: 900, outDir: "dist/chess", emptyOutDir: true, rollupOptions: { input: { main: fileURLToPath(new URL("./index.html", import.meta.url)), brand: fileURLToPath(new URL("./brand/index.html", import.meta.url)), settings: fileURLToPath(new URL("./settings/index.html", import.meta.url)), status: fileURLToPath(new URL("./status/index.html", import.meta.url)) } } },
   worker: { format: "es" },
   test: {
     // Coverage plus camera/image tests is memory-heavy; avoid flooding large-core hosts with workers.

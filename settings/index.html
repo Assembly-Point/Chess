@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>Settings · Chess XP</title>
+  <link rel="icon" type="image/svg+xml" href="/knight.svg" />
+  <style>
+    :root { --bg: #02060d; --ink: #f2f8ff; --dim: #bdd1e8; --line: #2a4a6e; --panel: #0a1827; --accent: #4da3ff; }
+    :root[data-mode="light"] { --bg: #eef3f9; --ink: #0a1827; --dim: #44586e; --line: #b4c4d6; --panel: #ffffff; }
+    *{box-sizing:border-box}
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Chakra Petch", system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { margin: 0 0 24px; font-size: 28px; font-weight: 700; }
+    h2 { margin: 28px 0 10px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 500; }
+    a { color: var(--ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+    button:hover { border-color: var(--ink); }
+    button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #02060d; }
+    .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    #reset-msg { color: var(--dim); }
+    nav { margin-top: 36px; display: flex; gap: 16px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <main id="main">
+    <h1>Settings</h1>
+    <section aria-labelledby="mode-h">
+      <h2 id="mode-h">Mode</h2>
+      <div class="choices" id="mode" role="group" aria-labelledby="mode-h"></div>
+    </section>
+    <section aria-labelledby="theme-h">
+      <h2 id="theme-h">Theme</h2>
+      <div class="choices" id="theme" role="group" aria-labelledby="theme-h"></div>
+    </section>
+    <section aria-labelledby="data-h">
+      <h2 id="data-h">Saved on this device</h2>
+      <div class="row"><button id="reset" type="button">Reset saved settings</button><span id="reset-msg" role="status"></span></div>
+    </section>
+    <nav><a href="../">Chess XP</a> <a href="../status/">Status</a></nav>
+  </main>
+  <script type="module" src="/src/settingsPage.ts"></script>
+</body>
+</html>
