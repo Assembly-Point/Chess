@@ -23,9 +23,10 @@ import { drawBotAvatar, drawGrabHand } from "./botAvatar";
 import { botKnightSvg } from "./botIcon";
 import { CapturedPanel, capturesBySide } from "./capturedPanel";
 import { withIcon } from "./icons";
+import { narratorControl } from "./narratorControl";
 import type { Tip, TipRow } from "./tooltip";
 import { fenPieces, looksLikeStart } from "../plugins/shared";
-import { playStatus } from "./playStatus";
+import { playStatus, syncNote } from "./playStatus";
 import { requestNewGame } from "../chess/savedGame";
 import { isLightSquare, pct, pieceLabel, tone } from "../plugins/hover";
 import { fmtClock } from "../clock/types";
@@ -59,7 +60,7 @@ const playerRow = () => {
 
 export class TablePanel {
   root = el("div", "panel table");
-  private cv = el("canvas"); private info = el("div", "muted");
+  private cv = el("canvas"); private info = el("div", "muted cc-info");
   private promo = el("div", "promo");
   private topSeat = playerRow(); private botSeat = playerRow();
   private moves = el("div", "moves");
@@ -95,13 +96,21 @@ export class TablePanel {
     const takeback = withIcon(el("button", "cc-icon", "Takeback"), "undo"); takeback.type = "button";
     takeback.dataset.tip = "Takeback"; takeback.dataset.tipBody = "Undo the last move, or cancel a resignation.";
     takeback.onclick = () => { if (virtualTable.takeback()) { this.viewPly = null; this.sel = null; this.pending = null; this.paintPromo(); this.paintGame(); this.paintBoardAria(); } };
-    const more = withIcon(el("button", "cc-icon", "More"), "gear"); more.type = "button"; more.setAttribute("aria-haspopup", "menu");
-    more.dataset.tip = "More"; more.dataset.tipBody = "Sit at the table, reset, board look, hints, and copying the game.";
+    const more = withIcon(el("button", "cc-icon", "Options"), "gear"); more.type = "button"; more.setAttribute("aria-haspopup", "menu");
+    more.dataset.tip = "Options"; more.dataset.tipBody = "Sit at the table, reset, board look, hints, and copying the game.";
     more.onclick = () => { const r = more.getBoundingClientRect(); openContextMenu(r.left, r.bottom + 4, this.moreMenu()); };
     const resignBtn = withIcon(el("button", "resign", "Resign"), "flag"); resignBtn.type = "button";
     resignBtn.dataset.tip = "Resign"; resignBtn.dataset.tipBody = "Give up. The side to move loses.";
-    resignBtn.onclick = () => { if (virtualTable.resign(virtualTable.game.turn())) this.paintGame(); };
-    const drawBtn = withIcon(el("button", "", "Draw"), "people"); drawBtn.type = "button";
+    let resignTimer = 0; // the first press asks, the second (within 3 s) resigns
+    resignBtn.onclick = () => {
+      if (!resignBtn.classList.contains("confirm")) {
+        resignBtn.classList.add("confirm"); resignBtn.setAttribute("aria-label", "Confirm resign"); withIcon(resignBtn, "flag").querySelector(".lbl")!.textContent = "Resign?";
+        resignTimer = window.setTimeout(() => { resignBtn.classList.remove("confirm"); resignBtn.removeAttribute("aria-label"); resignBtn.querySelector(".lbl")!.textContent = "Resign"; }, 3000); return;
+      }
+      window.clearTimeout(resignTimer); resignBtn.classList.remove("confirm"); resignBtn.removeAttribute("aria-label"); resignBtn.querySelector(".lbl")!.textContent = "Resign";
+      if (virtualTable.resign(virtualTable.game.turn())) this.paintGame();
+    };
+    const drawBtn = withIcon(el("button", "", "Offer draw"), "people"); drawBtn.type = "button";
     drawBtn.dataset.tip = "Draw"; drawBtn.dataset.tipBody = "End the game as a draw both sides agreed.";
     drawBtn.onclick = () => { if (virtualTable.agreeDraw()) this.paintGame(); };
     const newBtn = withIcon(el("button", "new-game", "New game"), "refresh"); newBtn.type = "button";
@@ -124,9 +133,8 @@ export class TablePanel {
     const boardCol = el("div", "cc-board"), sideCol = el("div", "cc-side");
     const cvFrame = el("div", "cc-cv"); cvFrame.append(this.cv); // on phones this frame crops the empty table margin so the squares are big enough to tap (style.css)
     boardCol.append(this.topSeat, cvFrame, this.botSeat);
-    sideCol.append(this.caption, this.playBox, actions, this.banner, this.promo, this.captured.root, this.moves, this.info);
+    sideCol.append(this.caption, this.playBox, actions, narratorControl(), this.banner, this.promo, this.captured.root, this.moves, this.info);
     this.root.append(boardCol, sideCol);
-    this.info.textContent = "Click a piece, then a square. Hover a menu button to test dwell selection. Arrow keys and Enter play too. [ and ] step through the moves.";
     const pos = (e: MouseEvent) => { const r = this.cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * (8 + 2 * this.margin) - this.margin, y: ((e.clientY - r.top) / r.height) * (8 + 2 * this.margin) - this.margin }; };
     this.cv.onmousemove = (e) => {
       let q = tableXY(pos(e));
@@ -186,7 +194,8 @@ export class TablePanel {
   private sideOk(color: "w" | "b") {
     if (virtualTable.over || this.viewPly !== null) return false;
     const d = bus.director;
-    if (d && d.phase !== "game") return false;
+    // "idle" means nobody is seated and no intro or menu is running: a click move is the first move and opens the game.
+    if (d && d.phase !== "game" && d.phase !== "idle") return false;
     return bus.botColor !== color;
   }
 
@@ -349,7 +358,7 @@ export class TablePanel {
       body.append(tr);
     }
     table.append(body);
-    this.moves.replaceChildren(head, hist.length ? table : el("p", "cc-empty", "No moves yet"));
+    this.moves.replaceChildren(head, hist.length ? table : el("p", "cc-empty", `${turn}. Play on the table, or click a piece on the board.`));
     if (!virtualTable.over) { this.banner.hidden = true; this.banner.replaceChildren(); return; }
     this.banner.hidden = false;
     const msg = el("span", "over-msg", turn);
@@ -455,7 +464,7 @@ export class TablePanel {
     if (live && this.sel !== null) { const v = visSq(this.sel); c.fillStyle = th.hi; c.fillRect((v % 8) * px, Math.floor(v / 8) * px, px, px); }
     if (this.cursor !== null) { const v = visSq(this.cursor); c.strokeStyle = "rgba(255,228,92,.95)"; c.lineWidth = 2; c.strokeRect((v % 8) * px + 2, Math.floor(v / 8) * px + 2, px - 4, px - 4); }
     c.restore();
-    const ov = { game: bus.game, director: bus.director, hint: bus.engineHint, insight: bus.insight, clock: bus.clockView, pieces: bus.pieceView, pieceHighlight: bus.pieceHighlight, players: bus.playersView, elo: bus.projectorElo, outline: bus.outline || !!bus.boardOutline, boardLight: bus.boardLight?.intensity, reconcile: bus.reconcile, lastMove: disp.lastMove, hints: disp.hints, flip: disp.flip };
+    const ov = { game: bus.game, director: bus.director, hint: bus.engineHint, insight: bus.insight, clock: null, pieces: bus.pieceView, pieceHighlight: bus.pieceHighlight, players: bus.playersView, elo: null, outline: bus.outline || !!bus.boardOutline, boardLight: bus.boardLight?.intensity, reconcile: bus.reconcile, lastMove: disp.lastMove, hints: disp.hints, flip: disp.flip };
     drawTableOverlay(c, px, m, ov, now / 1000, false, "under"); // square tints sit under the pieces
     c.save(); c.translate(m * px, m * px);
     c.font = `700 ${px * 0.28}px Arial, sans-serif`; c.textBaseline = "top"; c.textAlign = "left"; c.lineWidth = Math.max(2, px * 0.06); c.strokeStyle = "rgba(0,0,0,.75)"; c.fillStyle = "#f7f4ee";
@@ -507,11 +516,10 @@ export class TablePanel {
     drawTableOverlay(c, px, m, ov, now / 1000, false, "over");
     this.paintInfo();
   }
-  /** The one-line status under the board (phase, tracker, cameras). */
+  /** One plain line under the moves: do the cameras and the game agree. */
   private paintInfo() {
-    const g = bus.game, d = bus.director;
-    const cams = bus.cameras.map((c) => `Camera ${c.id} is ${c.online ? "online" : "offline"}`).join(", ");
-    this.info.textContent = `${d?.phase ?? "idle"}${d?.mode ? ` · ${d.mode === "engine" ? `Stockfish ${d.elo}` : "2 players"}` : ""} · tracker: ${g?.status ?? "—"}${g?.history.length ? ` · ${g.history.slice(-6).join(" ")}` : ""}${cams ? ` · ${cams}` : ""}`;
+    const n = syncNote(bus.game?.status, { total: bus.cameras.length, online: bus.cameras.filter((c) => c.online).length });
+    this.info.dataset.tone = n.tone; this.info.textContent = n.text;
   }
 }
 
@@ -916,7 +924,11 @@ export class LogPanel {
   root = el("div", "panel log");
   private chips = el("div", "chips"); private lines = el("div", "lines"); private ev = el("div", "events");
   private n = 0;
-  constructor() { this.root.append(this.chips, el("h4", "", "Narration"), this.lines, el("h4", "", "Events"), this.ev); }
+  private start = withIcon(el("button", "primary", "Start a game"), "play");
+  constructor() {
+    this.start.type = "button"; this.start.onclick = () => { location.hash = "#/table"; };
+    this.root.append(this.chips, el("h4", "", "Narration"), this.lines, el("h4", "", "Events"), this.ev, this.start);
+  }
   /** Hover cards for camera chips, narration lines and events: the full record behind each short row. */
   tips = (e: Element): Tip | null => {
     if (!(e instanceof HTMLElement) || !this.root.contains(e)) return null;
@@ -939,7 +951,7 @@ export class LogPanel {
   frame() {
     this.chips.innerHTML = bus.cameras.map((c) => `<span class="chip ok" data-cam="${c.id}">cam ${c.id} · quality ${Math.round(c.quality * 100)}% · trust ${Math.round(c.reliability * 100)}%</span>`).join("") || `<span class="chip">no camera online</span>`;
     const sig = bus.lines.length + bus.events.length;
-    if (sig === this.n) return; this.n = sig;
+    if (sig === this.n) return; this.n = sig; this.start.hidden = sig > 0;
     this.lines.innerHTML = bus.lines.slice(-12).reverse().map((l) => `<div class="ln ${l.speaker}" data-t="${l.t}" data-who="${l.speaker}"><b>${l.name}</b> ${l.text}</div>`).join("");
     this.ev.innerHTML = bus.events.slice(-14).reverse().map((e) => `<div class="evt" data-t="${e.t}" data-type="${e.type}"><b>${e.type}</b> ${e.data ? JSON.stringify(e.data).slice(0, 90) : ""}</div>`).join("");
   }

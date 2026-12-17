@@ -8,7 +8,7 @@ import { detectBoardCorners } from "../setup/corners";
 import { effectiveKey } from "../net/vendorFetch";
 import type { CameraDevice } from "../setup/devices";
 import { evaluateEnv, runCheckAction, type Env } from "../setup/system";
-import { BUILD, buildBadge, ciBadge, latestCi, type CiRun } from "../setup/buildInfo";
+import { BUILD, buildBadge, ciBadge, infoLinks, latestCi, type CiRun } from "../setup/buildInfo";
 import { fmtCorners, parseCorners } from "../plugins/shared";
 import { CornerPicker } from "./cornerPicker";
 import { activate, adjust, isFocusable, valueText, type AutoAction, type Item } from "./menu";
@@ -105,7 +105,7 @@ export class SetupWizard {
     this.canvas.width = FRAME_W; this.canvas.height = FRAME_H;
     const brand = el("div", "halo-brand"); brand.innerHTML = `<span class="halo-brand-ic">${KNIGHT_SVG}</span>`; brand.append(el("span", "halo-logo", "Chess XP"));
     this.buildRow = el("div", "halo-build"); this.buildRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;justify-content:center";
-    const head = el("header"); head.append(brand, this.buildRow, this.progress);
+    const head = el("header"); head.append(brand, this.progress);
     if (deps.canCancel?.() !== false) { // first run can't be skipped, so there is nothing to close back to
       const x = el("button", "halo-close"); x.innerHTML = icon("x", 14); x.type = "button"; x.title = "Close settings (Esc)"; x.setAttribute("aria-label", "Close settings");
       x.onclick = () => this.cancel(); head.append(x);
@@ -113,6 +113,7 @@ export class SetupWizard {
     const foot = el("footer", "halo-keys"); foot.innerHTML = "<span><kbd>↑</kbd><kbd>↓</kbd> Select</span><span><kbd>←</kbd><kbd>→</kbd> Adjust</span><span><kbd>Enter</kbd> / <kbd>A</kbd> Confirm</span><span><kbd>Esc</kbd> / <kbd>B</kbd> Back</span>";
     this.pane.append(this.title, this.blurb, this.extra, this.list, this.hint, this.nav); // previews first: they are what you drag
     const body = el("div", "halo-body"); body.append(this.stepsEl, this.splitter(), this.pane);
+    this.buildRow.style.marginLeft = "auto"; foot.append(this.buildRow);
     this.root.append(el("div", "halo-bg"), head, body, foot);
     this.canvas.addEventListener("pointerdown", (e) => this.pointer("down", e));
     this.canvas.addEventListener("pointermove", (e) => this.pointer("move", e));
@@ -419,7 +420,7 @@ export class SetupWizard {
       li.classList.toggle("cur", i === this.step);
       li.classList.toggle("sel", i === this.step && this.zone === "steps");
     });
-    this.progress.replaceChildren(...STEPS.map((_, i) => el("i", i < this.step ? "done" : i === this.step ? "cur" : "")), el("span", "", `Step ${this.step + 1} of ${STEPS.length}`));
+    this.progress.replaceChildren(...STEPS.map((_, i) => el("i", i < this.step ? "done" : i === this.step ? "cur" : "")), el("span", "", `${this.step + 1} of ${STEPS.length}`));
     this.title.textContent = STEPS[this.step].title;
     this.blurb.textContent = STEPS[this.step].blurb;
     this.renderNav();
@@ -530,7 +531,10 @@ export class SetupWizard {
         b.onclick = () => { this.sendCalib(cmd); this.projStatus = cmd.kind === "end" ? `${p.id}: live scene.` : `${p.id}: showing ${cmd.kind}.`; this.renderProjectors(); };
         return b;
       };
-      wrap.append(openBtn, closeBtn, calBtn, pat({ kind: "white", head: i }, "White", "sun"), pat({ kind: "grid", head: i }, "Grid", "grid"), pat({ kind: "black", head: i }, "Black", "pause"), pat({ kind: "end", head: i }, "Live", "live"));
+      // One main action; the output window and test patterns stay one click away so the row fits.
+      const more = el("details", "sys-more"), sum = el("summary", "sys-act", "Test patterns");
+      more.append(sum, pat({ kind: "white", head: i }, "White", "sun"), pat({ kind: "grid", head: i }, "Grid", "grid"), pat({ kind: "black", head: i }, "Black", "pause"), pat({ kind: "end", head: i }, "Live", "live"));
+      wrap.append(calBtn, openBtn, closeBtn, more);
       tog.append(wrap);
       tr.append(bd, nm, outCell, calCell, tog);
       body.append(tr);
@@ -771,10 +775,7 @@ export class SetupWizard {
     const cams = this.cfg.cameras;
     for (const id of [...this.camPreviews.keys()]) if (!cams.some((c) => c.id === id)) this.dropPreview(id);
     if (!cams.length) { this.extra.replaceChildren(); return; } // the list below offers scan and add
-    const online = cams.filter((c) => c.online).length;
-    const bar = el("div", `sys-bar${online < cams.length ? " bad" : ""}`);
-    bar.innerHTML = `<span class="sys-dot">${icon(online ? "check" : "warn", 14)}</span>`;
-    bar.append(el("span", "sys-sum", `${online} of ${cams.length} online`));
+    let working = 0; // cameras that are on AND sending a picture: switched on alone is not working
     const t = el("table", "halo-sys halo-cams");
     const head = el("thead"), hr = el("tr");
     for (const h of ["", "Camera", "Preview", "Status", ""]) hr.append(el("th", "", h));
@@ -786,6 +787,7 @@ export class SetupWizard {
       if (cam.kind === "webcam" && cam.online && !p.stream && !p.pending && !p.error) this.openPreview(cam, p);
       if (!cam.online && cam.kind === "webcam") this.stopPreview(p);
       const st = this.camStatus(cam, p), isOpen = this.openCams.has(cam.id);
+      if (st.tone === "ok") working++;
       const tr = el("tr", `sys-row ${st.tone} has${isOpen ? " open" : ""}`);
       const bd = el("td", "sys-badge"); bd.innerHTML = `<span class="sys-dot">${icon(st.tone === "ok" ? "check" : st.tone === "warn" ? "warn" : "x", 14)}</span>`;
       const nm = el("td", "sys-name"); nm.innerHTML = `<span class="sys-ico">${icon(cam.kind === "virtual" ? "world" : "camera", 16)}</span>`; nm.append(`${cam.id} · ${cam.label}`);
@@ -830,6 +832,9 @@ export class SetupWizard {
       }
     }
     t.append(body);
+    const bar = el("div", `sys-bar${working < cams.length ? " bad" : ""}`);
+    bar.innerHTML = `<span class="sys-dot">${icon(working ? "check" : "warn", 14)}</span>`;
+    bar.append(el("span", "sys-sum", `${working} of ${cams.length} working`));
     this.extra.replaceChildren(bar, t);
   }
 
@@ -871,6 +876,10 @@ export class SetupWizard {
       chip.dataset.tip = v.href ? "Latest CI run" : "Build"; chip.dataset.tipBody = v.tip;
       if (v.href) { const a = chip as HTMLAnchorElement; a.href = v.href; a.target = "_blank"; a.rel = "noopener noreferrer"; }
       row.append(chip);
+    }
+    for (const l of infoLinks(import.meta.env.BASE_URL)) {
+      const a = document.createElement("a"); a.className = "chip"; a.textContent = l.label; a.href = l.href; a.target = "_blank"; a.rel = "noopener";
+      row.append(a);
     }
   }
 
@@ -946,7 +955,7 @@ export class SetupWizard {
     const mk = (to: number, dir: "prev" | "next") => {
       const s = STEPS[to]; if (!s) return;
       const b = el("button", `halo-nav ${dir}`); b.type = "button";
-      b.innerHTML = dir === "prev" ? `${icon("back")}<span>${s.title}</span>` : `<span>Next</span>${icon("arrow")}`;
+      b.innerHTML = dir === "prev" ? `${icon("back")}<span>${s.title}</span>` : `<span>Next: ${s.title}</span>${icon("arrow")}`;
       b.onclick = () => this.stepTo(to);
       this.nav.append(b);
     };

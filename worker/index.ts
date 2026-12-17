@@ -1,11 +1,12 @@
 // Cloudflare Worker for alderoberge.com/chess: a keyed proxy to OpenAI and ElevenLabs.
 // The API keys live in Worker secrets (OPENAI_API_KEY, ELEVENLABS_API_KEY) or KV, and never reach the browser.
-// Everything outside /chess/api/ and /chess/remote/ falls through to the static assets.
+// Everything needs a Google sign-in (gate.ts) except /chess/remote/, which has its own join code. Outside /chess/api/ it falls through to the static assets.
 
 import { handleRemote, type BridgeNamespace } from "./bridge";
+import { gate, type GateEnv } from "./gate";
 
 interface KV { get(k: string): Promise<string | null>; put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void>; delete(k: string): Promise<void> }
-export interface Env {
+export interface Env extends GateEnv {
   KEYS: KV;
   ASSETS: { fetch(r: Request): Promise<Response> };
   /** Live phone room. Absent until the worker is deployed with the GameBridge migration. */
@@ -153,6 +154,9 @@ export { ProxyLimits } from "./limits";
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // Everything needs a signed-in, allow-listed Google account, except the phone bridge, which has its own join code.
+    const gated = await gate(req, env, { base: "/chess", app: "Chess Experience", open: (p) => p.startsWith("/chess/remote/") || p === "/chess/api/health" });
+    if (gated) return gated;
     const remote = await handleRemote(req, env, url);
     if (remote) return remote;
     if (!url.pathname.startsWith(PREFIX)) {
@@ -168,6 +172,14 @@ export default {
     const c = cors(req);
     if (req.method === "OPTIONS") return new Response(null, { status: originOk(req, env) ? 204 : 403, headers: c });
 
+    // Public liveness probe for dashboards and keepalives: what is running and which dependencies are configured (booleans only).
+    if (route === "health" && req.method === "GET") {
+      const started = Date.now();
+      let version = "";
+      try { version = (await (await env.ASSETS.fetch(new Request(new URL("/chess/version.json", url)))).json() as { version?: string }).version ?? ""; } catch { /* assets not built yet */ }
+      const openai = !!(await vendorKey(env, "openai")), elevenlabs = !!(await vendorKey(env, "elevenlabs"));
+      return json({ status: "ok", service: "chess-experience", version, time: new Date().toISOString(), checkedInMs: Date.now() - started, dependencies: { openai, elevenlabs, bridge: !!env.BRIDGE } }, 200, c);
+    }
     if (route === "status" && req.method === "GET") {
       return json({ openai: !!(await vendorKey(env, "openai")), elevenlabs: !!(await vendorKey(env, "elevenlabs")) }, 200, c);
     }

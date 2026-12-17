@@ -4,8 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
-  <title>Brand · Chess XP</title>
+  <title>Chess XP · Brand</title>
   <meta name="description" content="Chess XP brand assets: the logo, colours, typeface and downloads." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Chess XP" />
+  <meta property="og:title" content="Brand · Chess XP" />
+  <meta property="og:description" content="Chess XP brand assets: the logo, colours, typeface and downloads." />
+  <meta property="og:image" content="https://alderoberge.com/chess/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="/knight.svg" />
   <style>
     :root { --night: #02060d; --ink: #f2f8ff; --dim: #bdd1e8; --line: #2a4a6e; --panel: #0a1827; --paper: #f4f7fb; --paper-ink: #0a1827; }
@@ -36,6 +42,9 @@
     .type-sample { font-size: clamp(36px, 7vw, 64px); line-height: 1; }
     .dls { display: flex; flex-wrap: wrap; gap: 8px; }
     .dl { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 13px; }
+    button.dl { background: none; font: inherit; font-size: 13px; cursor: pointer; }
+    button.dl:disabled { opacity: .5; cursor: progress; }
+    .logotype { font: 700 clamp(36px, 9vw, 72px)/1 "Chakra Petch", system-ui, sans-serif; letter-spacing: .08em; white-space: nowrap; }
     .dl:hover, .dl:focus-visible { border-color: var(--ink); }
     code { font: 400 13px/1.4 "IBM Plex Mono", ui-monospace, monospace; }
   </style>
@@ -71,6 +80,16 @@
       </div>
     </section>
 
+    <section aria-labelledby="logotype-h">
+      <h2 id="logotype-h">Logotype</h2>
+      <div class="grid">
+        <div class="tile wide">
+          <div class="stage dark"><span class="logotype">Chess XP</span></div>
+          <div class="cap">The name alone, in Chakra Petch Bold. <span class="dls"><a class="dl" href="../logotype.svg" download>SVG</a> <button class="dl" type="button" data-logotype="transparent">PNG transparent</button> <button class="dl" type="button" data-logotype="background" data-bg="#02060d">PNG on night</button></span></div>
+        </div>
+      </div>
+    </section>
+
     <section aria-labelledby="colour-h">
       <h2 id="colour-h">Colour</h2>
       <div class="grid">
@@ -99,6 +118,7 @@
       <h2 id="files-h">Downloads</h2>
       <div class="dls">
         <a class="dl" href="../knight.svg" download>Logo mark, SVG</a>
+        <a class="dl" href="../logotype.svg" download>Logotype, SVG</a>
         <a class="dl" href="../icon-512.png" download>App icon, PNG 512 × 512</a>
         <a class="dl" href="../icon-192.png" download>App icon, PNG 192 × 192</a>
         <a class="dl" href="../apple-touch-icon.png" download>Home-screen icon, PNG 180 × 180</a>

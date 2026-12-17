@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "./index";
+import { signSession } from "./gate";
 
 const kv = () => {
   const m = new Map<string, string>();
@@ -8,11 +9,12 @@ const kv = () => {
 };
 const mk = (over: Partial<Env> = {}) => {
   const KEYS = kv();
-  const env: Env = { KEYS, ASSETS: { fetch: async () => new Response("asset") }, ADMIN_PASSPHRASE: "pw", ...over };
+  const env: Env = { KEYS, ASSETS: { fetch: async () => new Response("asset") }, ADMIN_PASSPHRASE: "pw", GOOGLE_CLIENT_ID: "cid", ALLOWED_EMAILS: "me@example.test", SESSION_SECRET: "x".repeat(32), ...over };
   return { env, KEYS };
 };
-const call = (env: Env, path: string, init: RequestInit = {}, origin: string | null = "https://alderoberge.com") =>
-  worker.fetch(new Request(`https://alderoberge.com/chess/api/${path}`, { ...init, headers: { ...(origin ? { Origin: origin } : {}), ...(init.headers as Record<string, string>) } }), env);
+const session = async (env: Env) => `ap_gate=${await signSession(env, { sub: "1", email: "me@example.test", name: "Me" })}`;
+const call = async (env: Env, path: string, init: RequestInit = {}, origin: string | null = "https://alderoberge.com", signedIn = true) =>
+  worker.fetch(new Request(`https://alderoberge.com/chess/api/${path}`, { ...init, headers: { ...(origin ? { Origin: origin } : {}), ...(signedIn ? { cookie: await session(env) } : {}), ...(init.headers as Record<string, string>) } }), env);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -32,9 +34,21 @@ describe("worker", () => {
     expect((await call(env, "openai/models")).status).toBe(200);
   });
 
+  it("answers /health without a sign-in, with the built version and which keys are configured", async () => {
+    const { env } = mk({ OPENAI_API_KEY: "secret", ASSETS: { fetch: async () => new Response(JSON.stringify({ version: "0.1.42" })) } });
+    const res = await call(env, "health", {}, null, false);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ status: "ok", service: "chess-experience", version: "0.1.42", dependencies: { openai: true, elevenlabs: false, bridge: false } });
+  });
+
   it("serves assets outside /chess/api/", async () => {
     const { env } = mk();
-    expect(await (await worker.fetch(new Request("https://alderoberge.com/chess/"), env)).text()).toBe("asset");
+    expect((await worker.fetch(new Request("https://alderoberge.com/chess/"), env)).status).toBe(401);
+    const page = await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { accept: "text/html" } }), env);
+    expect(page.status).toBe(401); expect(await page.text()).toContain("Sign in with Google");
+    expect(await (await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), env)).text()).toBe("asset");
+    expect((await call(env, "openai/models", {}, "https://alderoberge.com", false)).status).toBe(401); // a spoofed Origin alone is no longer enough
+    expect((await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), { ...env, ALLOWED_EMAILS: "other@example.test" })).status).toBe(401);
   });
 
   it("status reports presence only, never the key", async () => {

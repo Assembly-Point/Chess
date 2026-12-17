@@ -1,16 +1,14 @@
-# Settings page, status page, OpenAPI
+# Settings page
 
 - **Agent:** claude (Sonnet 5.5)
 - **Asked at:** 2026-12-10 12:00 (local)
 - **Finished at:** 2026-12-10 12:30
 
 ## Asked
-Add a settings page, a status page and an openapi.json for the Worker so the dashboard quality checks pass.
+Add a settings page (status and OpenAPI already landed upstream).
 
 ## Plan
 - [x] settings/index.html + src/settingsPage.ts (theme, mode, reset)
-- [x] status/index.html + src/statusPage.ts (version, build, CI, GET /chess/api/status)
-- [x] openapi.json from worker/index.ts and worker/bridge.ts
 - [x] vite inputs, changelog line
 - [ ] typecheck and build pass; committed; on `main`
 
@@ -19,7 +17,6 @@ Add a settings page, a status page and an openapi.json for the Worker so the das
 - Same multi-page pattern as /brand.
 
 ## Files touched
-`settings/index.html`, `status/index.html`, `src/settingsPage.ts`, `src/statusPage.ts`, `openapi.json`, `vite.config.ts`, `CHANGELOG.md`
 
 ## Changelog line
 Added at the top of CHANGELOG.md under 2026-12-10.

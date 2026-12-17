@@ -1,7 +1,7 @@
-import { loadPrefs, patchPrefs } from "../setup/prefs";
+import { loadPrefs, patchPrefs } from '../setup/prefs';
 
 /** Render quality and display helpers for the game previews (table board, 3D view, node board previews). */
-interface RenderSettings { scale: number; fps: number; aa: boolean; shadows: "off" | "low" | "high"; quality: "low" | "medium" | "high" | "custom" }
+export interface RenderSettings { scale: number; fps: number; aa: boolean; shadows: "off" | "low" | "high"; quality: "low" | "medium" | "high" | "custom" }
 export interface DisplaySettings { coords: boolean; legalMoves: boolean; hints: boolean; lastMove: boolean; frusta: boolean; flip: boolean; /** Show the 3D view tab. Off = the 3D scene is never built, so it costs nothing. */ world3d: boolean }
 export interface ViewSettings { render: RenderSettings; display: DisplaySettings }
 
@@ -30,7 +30,7 @@ export const onViewSettings = (f: (s: ViewSettings) => void) => { subs.add(f); r
 /** Changes individual render values; the quality label becomes "custom" unless it still matches a preset. */
 export function setRender(p: Partial<Omit<RenderSettings, "quality">>) {
   const r = { ...cur.render, ...p };
-  const match = (["low", "medium", "high"] as const).find((k) => (Object.keys(PRESETS[k]) as (keyof typeof PRESETS.low)[]).every((f) => PRESETS[k][f] === r[f]));
+  const match = (['low', 'medium', 'high'] as const).find((k) => (Object.keys(PRESETS[k]) as (keyof typeof PRESETS.low)[]).every((f) => PRESETS[k][f] === r[f]));
   cur = { ...cur, render: { ...r, quality: match ?? "custom" } }; save();
 }
 export function setQuality(q: "low" | "medium" | "high") { cur = { ...cur, render: { ...PRESETS[q], quality: q } }; save(); }
@@ -42,3 +42,36 @@ export const pixelRatio = (scale: number, dpr = devicePixelRatio) => (scale <= 0
 
 /** FPS cap gate: true when enough time has passed since `last` to draw again (0 = uncapped). */
 export const dueFrame = (now: number, last: number, fps: number) => fps <= 0 || now - last >= 1000 / fps - 1;
+
+// Save user preferences to localStorage on any change
+export function saveToLocalStorage() {
+  try {
+    const prefs = { view2: cur };
+    localStorage.setItem('chessPrefs', JSON.stringify(prefs));
+  } catch (e) {
+    console.warn('Failed to save preferences to localStorage:', e);
+  }
+}
+
+// Load user preferences from localStorage on app startup
+export function loadFromLocalStorage() {
+  try {
+    const saved = localStorage.getItem('chessPrefs');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed.view2) {
+        cur = merge(parsed.view2);
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to load preferences from localStorage:', e);
+  }
+}
+
+// Call this at app startup to apply saved settings
+export function initializeSettings() {
+  loadFromLocalStorage();
+}
+
+// Attach save handler to all setting changes
+onViewSettings(saveToLocalStorage);

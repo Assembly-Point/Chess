@@ -5,32 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>Status · Chess XP</title>
+  <meta name="description" content="Version, build time and health of the running Chess XP app." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Chess XP" />
+  <meta property="og:title" content="Status · Chess XP" />
+  <meta property="og:description" content="Version, build time and health of the running Chess XP app." />
+  <meta property="og:image" content="https://alderoberge.com/chess/icon-512.png" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/svg+xml" href="/knight.svg" />
-  <style>
-    :root { --bg: #02060d; --ink: #f2f8ff; --dim: #bdd1e8; --line: #2a4a6e; --panel: #0a1827; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; }
-    :root[data-mode="light"] { --bg: #eef3f9; --ink: #0a1827; --dim: #44586e; --line: #b4c4d6; --panel: #ffffff; --ok: #15803d; --bad: #b91c1c; --warn: #a16207; }
-    *{box-sizing:border-box}
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.5 "Chakra Petch", system-ui, sans-serif; }
-    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 64px; }
-    h1 { margin: 0 0 24px; font-size: 28px; font-weight: 700; }
-    a { color: var(--ink); }
-    :focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
-    dl { margin: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
-    .item { display: grid; grid-template-columns: 9em 1fr; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
-    .item:first-child { border-top: 0; }
-    dt { color: var(--dim); }
-    dd { margin: 0; overflow-wrap: anywhere; }
-    .ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
-    .src { color: var(--dim); font-size: 13px; }
-    nav { margin-top: 36px; display: flex; gap: 16px; flex-wrap: wrap; }
-  </style>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
 </head>
-<body>
-  <main id="main">
-    <h1>Status</h1>
-    <dl id="list" aria-live="polite"></dl>
-    <nav><a href="../">Chess XP</a> <a href="../settings/">Settings</a></nav>
-  </main>
-  <script type="module" src="/src/statusPage.ts"></script>
+<body data-page="status">
+  <main id="info"></main>
+  <script type="module" src="/src/infoPage.ts"></script>
 </body>
 </html>
