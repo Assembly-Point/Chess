@@ -1,5 +1,7 @@
 # Page titles: App · Page
 
+Status: done.
+
 - **Agent:** claude (Haiku 5.5)
 - **Asked at:** 2026-12-09 12:00 (local)
 - **Finished at:** 2026-12-09 12:10
@@ -13,7 +15,7 @@ Standardize every page title to "App · Page" (middle dot, app name first). Home
 - [x] update tests that asserted old titles
 - [x] changelog line
 - [x] typecheck and route/output page tests pass
-- [ ] PR opened on `page-titles` (not merged)
+- [x] PR opened on `page-titles` (not merged)
 
 ## Decisions
 - App name is "Chess XP" (header, splash, brand page). The old base "Chess Experience" is dropped from titles.

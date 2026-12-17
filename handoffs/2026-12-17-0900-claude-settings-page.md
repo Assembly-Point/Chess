@@ -1,5 +1,7 @@
 # Settings page
 
+Status: done.
+
 - **Agent:** claude (Sonnet 5.5)
 - **Asked at:** 2026-12-10 12:00 (local)
 - **Finished at:** 2026-12-10 12:30
@@ -10,7 +12,7 @@ Add a settings page (status and OpenAPI already landed upstream).
 ## Plan
 - [x] settings/index.html + src/settingsPage.ts (theme, mode, reset)
 - [x] vite inputs, changelog line
-- [ ] typecheck and build pass; committed; on `main`
+- [x] typecheck and build pass; committed; on `main`
 
 ## Decisions
 - Pages reuse src/ui/appTheme.ts, src/setup/prefs.ts and src/setup/buildInfo.ts, so no value is copied.

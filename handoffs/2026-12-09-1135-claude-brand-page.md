@@ -1,4 +1,6 @@
 # Add a /brand page
+
+Status: done.
 - **Agent:** claude (Haiku 5.5)
 - **Asked at:** 2026-12-09 11:35 (local)
 - **Finished at:** (open)
@@ -13,7 +15,7 @@ Add a /brand page to Chess showing the real logo on dark and light, the mark alo
 - [x] src/brand.test.ts: linked logo files exist; swatch hex values appear in logo/stylesheet, rgb correct
 - [x] changelog line (user-visible)
 - [x] tsc clean, unit suite passes (158 files), vite build passes; dev /brand/ looked at in browser pane
-- [ ] PR opened, not merged
+- [x] PR opened, not merged
 
 ## Decisions
 - Logo: public/knight.svg plus the app's "Chess XP" wordmark lockup (same as the header in src/app.ts). No logo file was invented.
