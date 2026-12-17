@@ -3,6 +3,7 @@
 ## 2026-12-17
 - The site has a /settings page to pick the theme and light, dark or system mode, and to clear saved settings.
   fr: Le site a une page /settings pour choisir le thème et le mode clair, sombre ou système, et effacer les réglages enregistrés.
+
 ## 2026-12-16
 - The /brand page now has a Logotype section: the name "Chess XP" in Chakra Petch Bold, with downloads as SVG, transparent PNG and PNG on night.
   fr: La page /brand a maintenant une section Logotype : le nom « Chess XP » en Chakra Petch Gras, à télécharger en SVG, en PNG transparent et en PNG sur fond nuit.
