@@ -27,6 +27,8 @@
 //   diag                          environment diagnostics
 //   selftest                      run the command center's own tests
 //   perf                          timing summary per command and check
+//   perf size [--build]           bundle sizes of dist/ vs the first recorded build (.overnight/perf.json)
+//   perf load <url>               page load timing in a headless browser (needs Playwright)
 //   inefficiency                  failure signatures that recur (candidates for a fix)
 //   memory set <key> <value>      persistent note for later sessions
 //   memory get <key> | list | forget <key>
@@ -49,6 +51,7 @@ import { buildResume } from "./resume.mjs";
 import { recordCheckResult, escalationFor, escalationLine } from "./escalation.mjs";
 import { rotateLogs } from "./rotate.mjs";
 import { buildReport } from "./report.mjs";
+import { collectSizes, totals, appendHistory, formatSize } from "./perf-measure.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
@@ -324,10 +327,64 @@ async function cmdWatch(args) {
   return "";
 }
 
-function cmdPerf() {
-  const rows = M.timingSummary(load("metrics.json", M.emptyMetrics()));
-  if (!rows.length) return "No timings recorded yet.";
-  return rows.map((r) => `${r.label.padEnd(20)} runs ${r.runs}  avg ${r.avgMs} ms  max ${r.maxMs} ms`).join("\n");
+// perf            command timings and check timings so far
+// perf size [--build]  bundle sizes of dist/ (with --build, runs vite build first), compared with the first recorded build
+// perf load <url>      page load timing in a headless browser (needs Playwright)
+async function cmdPerf([sub, ...rest]) {
+  if (!sub) {
+    const rows = M.timingSummary(load("metrics.json", M.emptyMetrics()));
+    if (!rows.length) return "No timings recorded yet.";
+    return rows.map((r) => `${r.label.padEnd(20)} runs ${r.runs}  avg ${r.avgMs} ms  max ${r.maxMs} ms`).join("\n");
+  }
+  if (sub === "size") return cmdPerfSize(rest);
+  if (sub === "load") return cmdPerfLoad(rest);
+  throw new Error("Usage: perf | perf size [--build] | perf load <url>");
+}
+
+function cmdPerfSize(args) {
+  if (args.includes("--build")) {
+    const started = Date.now();
+    const res = spawnSync("npx", ["vite", "build"], { cwd: root, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 64 * 1024 * 1024 });
+    if (res.status !== 0) throw new Error(`vite build failed:\n${`${res.stdout}${res.stderr}`.trim().split("\n").slice(-15).join("\n")}`);
+    const metrics = load("metrics.json", M.emptyMetrics());
+    M.recordTiming(metrics, "build:vite", Date.now() - started);
+    save("metrics.json", metrics);
+  }
+  const distDir = join(root, "dist");
+  if (!existsSync(distDir)) throw new Error("No dist/ folder. Run: perf size --build");
+  const files = collectSizes(distDir);
+  const entry = { at: new Date().toISOString(), totals: totals(files), files: files.slice(0, 40) };
+  const perf = load("perf.json", { size: [], loads: [] });
+  const baseline = perf.size[0];
+  perf.size = appendHistory(perf.size, entry);
+  save("perf.json", perf);
+  return formatSize(entry, baseline);
+}
+
+async function cmdPerfLoad([url]) {
+  if (!url || !/^https?:\/\//.test(url)) throw new Error("Usage: perf load <http(s) url>");
+  let chromium;
+  try {
+    ({ chromium } = await import("playwright"));
+  } catch {
+    throw new Error("Playwright is not available in this checkout, so load time was not measured. Build and serve with `npm run preview`, then run this where Playwright is installed.");
+  }
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto(url, { waitUntil: "load", timeout: 60000 });
+    const nav = await page.evaluate(() => {
+      const n = performance.getEntriesByType("navigation")[0];
+      return { domContentLoadedMs: Math.round(n.domContentLoadedEventEnd), loadMs: Math.round(n.loadEventEnd), transferKb: Math.round(n.transferSize / 1024) };
+    });
+    const entry = { at: new Date().toISOString(), url, ...nav };
+    const perf = load("perf.json", { size: [], loads: [] });
+    perf.loads = appendHistory(perf.loads, entry);
+    save("perf.json", perf);
+    return `Loaded ${url}: DOMContentLoaded ${nav.domContentLoadedMs} ms, load ${nav.loadMs} ms, ${nav.transferKb} KB transferred (measured ${entry.at}).`;
+  } finally {
+    await browser.close();
+  }
 }
 
 function cmdInefficiency() {
