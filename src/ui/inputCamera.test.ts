@@ -59,3 +59,11 @@ describe("cameraProblem", () => {
     expect(cameraProblem(true, true, false, "NotFoundError")!.title).toBe("No camera found");
   });
 });
+
+describe("camera card first step", () => {
+  it("tells a first-time user they can play now, before a camera is set up", () => {
+    const none = cameraProblem(false, true, false, "")!;
+    expect(none.text).toMatch(/Play with the mouse now/);
+    expect(cameraProblem(true, true, false, "NotFoundError")!.text).toMatch(/Play with the mouse now/);
+  });
+});

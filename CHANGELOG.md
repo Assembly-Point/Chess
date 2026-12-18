@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-18
+- With no camera, the Game tab now says you can play right away with the mouse, instead of only telling you to plug one in.
+  fr: Sans caméra, l'onglet Partie dit maintenant qu'on peut jouer tout de suite à la souris, au lieu de seulement demander de brancher une caméra.
 - On phones, the 3D view opens with the whole table and its score panel in frame, not cut at the right edge.
   fr: Sur téléphone, la vue 3D s'ouvre avec toute la table et son panneau de score dans le cadre, sans être coupée à droite.
 - On phones, the webcam picker in the Game tab no longer runs past the edge of its panel.
