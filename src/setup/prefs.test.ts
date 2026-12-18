@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearPrefs, loadPrefs, patchPrefs } from "./prefs";
+import { clearPrefs, isDeveloper, loadPrefs, patchPrefs } from "./prefs";
 
 describe("prefs", () => {
   beforeEach(() => localStorage.clear());
@@ -12,5 +12,13 @@ describe("prefs", () => {
     expect(loadPrefs()).toEqual({});
     patchPrefs({ tab: 1 }); clearPrefs();
     expect(loadPrefs()).toEqual({});
+  });
+
+  it("is not a developer until the developer flag is set", () => {
+    expect(isDeveloper()).toBe(false);
+    patchPrefs({ developer: true });
+    expect(isDeveloper()).toBe(true);
+    patchPrefs({ developer: false });
+    expect(isDeveloper()).toBe(false);
   });
 });

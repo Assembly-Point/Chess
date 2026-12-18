@@ -42,7 +42,7 @@ import { withDefaultProjection } from "./workflows/projection";
 import { alignConcurrency } from "./ui/autoAlign";
 import { editorTips } from "./ui/editorTips";
 import { installTooltips } from "./ui/tooltip";
-import { clearPrefs, loadPrefs, patchPrefs } from "./setup/prefs";
+import { clearPrefs, isDeveloper, loadPrefs, patchPrefs } from "./setup/prefs";
 import { loadServerKeys } from "./net/vendorFetch";
 import { History } from "./core/history";
 import { addBackup, ago, beatSession, closeSession, deleteBackup, listBackups, openSession, type Backup } from "./setup/backups";
@@ -355,7 +355,8 @@ export function boot(root: HTMLElement): Boot {
   const perfTab = tabs.children[3] as HTMLElement; perfTab.hidden = true;
   const moreTab = document.createElement("button"); moreTab.type = "button"; moreTab.setAttribute("aria-haspopup", "menu"); moreTab.setAttribute("aria-label", "More");
   moreTab.innerHTML = `${icon("gear")}<span class="tl">More</span><span class="ts" aria-hidden="true">More</span>`; moreTab.dataset.moretab = "1";
-  moreTab.onclick = () => { const r = moreTab.getBoundingClientRect(); openContextMenu(r.left, r.bottom + 4, [{ kind: "action", icon: "perf", label: "Performance", run: () => go({ page: "perf" }) }, { kind: "action", icon: "gear", label: "Settings", run: () => go({ page: "settings", step: stepIds[0] }) }]); };
+  if (new URLSearchParams(location.search).get("developer") === "1") patchPrefs({ developer: true });
+  moreTab.onclick = () => { const r = moreTab.getBoundingClientRect(); const dev: CtxItem[] = isDeveloper() ? [{ kind: "action", icon: "perf", label: "Performance", run: () => go({ page: "perf" }) }] : []; openContextMenu(r.left, r.bottom + 4, [...dev, { kind: "action", icon: "gear", label: "Settings", run: () => go({ page: "settings", step: stepIds[0] }) }]); };
   tabs.append(moreTab);
   const altKey = (e: KeyboardEvent) => document.body.classList.toggle("alt", e.altKey); window.addEventListener("keydown", altKey); window.addEventListener("keyup", altKey); window.addEventListener("blur", () => document.body.classList.remove("alt"));
   const sync3d = () => { const on = viewSettings().display.world3d; (tabs.children[1] as HTMLElement).hidden = !on; if (!on && active === 1) go({ page: PAGES[0] }); };

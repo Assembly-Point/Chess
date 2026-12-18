@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-18
+- The Game tab has keyboard shortcuts: U or Z undoes a move, R resets, S skips the move animation, C and D copy or download the PGN, F copies the FEN, M mutes the narrator, + and - change its volume, and ? lists them.
+  fr: L'onglet Partie a des raccourcis clavier : U ou Z annule un coup, R recommence, S passe l'animation du coup, C et D copient ou téléchargent le PGN, F copie le FEN, M coupe le narrateur, + et - règlent son volume, et ? affiche la liste.
+- On phones, Performance leaves the More menu unless developer mode is on (add ?developer=1 to the address).
+  fr: Sur téléphone, Performance disparaît du menu Plus, sauf en mode développeur (ajouter ?developer=1 à l'adresse).
 - With no camera, the Game tab now says you can play right away with the mouse, instead of only telling you to plug one in.
   fr: Sans caméra, l'onglet Partie dit maintenant qu'on peut jouer tout de suite à la souris, au lieu de seulement demander de brancher une caméra.
 - On phones, the 3D view opens with the whole table and its score panel in frame, not cut at the right edge.

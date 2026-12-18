@@ -12,6 +12,8 @@ interface Prefs {
   heat?: boolean;
   /** Per-node cost budget in ms for the Performance tab (0 = off). */
   perfBudget?: number;
+  /** Developer tools (Performance) appear in the phone More menu. Off for everyone else; ?developer=1 in the address turns it on. */
+  developer?: boolean;
   /** Sound was switched on last time; it re-arms on your first click or key press (browsers require a gesture). */
   sound?: boolean;
   view?: { x: number; y: number; k: number };
@@ -35,6 +37,11 @@ export function patchPrefs(p: Prefs): Prefs {
   const next = { ...loadPrefs(), ...p };
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable or full */ }
   return next;
+}
+
+/** True once this browser has been switched into developer mode (see the ?developer=1 address). */
+export function isDeveloper(): boolean {
+  return loadPrefs().developer === true;
 }
 
 export function clearPrefs() { try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ } }
