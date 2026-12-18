@@ -495,7 +495,7 @@ aside{container-type:inline-size}
 .cc-turn{min-height:1.15em;color:var(--text-dim);font:500 var(--t-xs)/1.2 var(--font-ui)}
 .cc-clock{flex:none;min-width:4.8em;padding:8px 10px;border-radius:6px;background:#403d39;color:#fff;font:700 var(--t-lg)/1 var(--font-mono);font-variant-numeric:tabular-nums;text-align:center}
 .cc-clock[hidden]{display:none}
-.cc-clock.run{background:#81b64c;color:#fff}
+.cc-clock.run{background:#81b64c;color:#0a1827} /* dark text: white on this green is 2.4:1, below WCAG AA; dark is 7.4:1 */
 .cc-clock.low{background:#c23b3b}
 .cc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
 .cc-actions button{white-space:nowrap}
