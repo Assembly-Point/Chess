@@ -21,6 +21,8 @@ li:last-child{border-bottom-width:1px;border-radius:0 0 10px 10px}li:first-child
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const root = document.getElementById("info")!;
+// Screen readers pick the voice from the page language, so it must match the text shown.
+document.documentElement.lang = fr() ? "fr" : "en";
 const style = el("style"); style.textContent = css; document.head.append(style);
 const page = document.body.dataset.page;
 function row(label: string, value: string | Node, tone = ""): HTMLElement {
