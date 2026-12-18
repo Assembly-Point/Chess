@@ -27,6 +27,8 @@ function freeObject(o: THREE.Object3D) {
 }
 
 const CAM_KEY = "chess.worldCamera";
+// On a narrow canvas (a phone) the default view moves back so the side panels stay in frame.
+const PHONE_CAM_BACKOFF = 1.35;
 const DEFAULT_CAM = { pos: [0.4, 1.6, 0.75] as [number, number, number], target: [0, TABLE_Y, 0] as [number, number, number] };
 
 /** The simulation model: room, table + board, chairs, people, projector frusta, live projected content. */
@@ -405,7 +407,7 @@ export class WorldView {
   }
 
   /** High and close over the table, looking down at the board so the squares read clearly. */
-  private defaultCamera() { const s = this.isFlipped ? -1 : 1, [x, y, z] = DEFAULT_CAM.pos; this.cam.position.set(x * s, y, z * s); this.controls.target.set(...DEFAULT_CAM.target); this.controls.update(); }
+  private defaultCamera() { const s = this.isFlipped ? -1 : 1, [x0, y, z0] = DEFAULT_CAM.pos; const k = this.canvas.clientWidth && this.canvas.clientWidth < 480 ? PHONE_CAM_BACKOFF : 1; const x = x0 * k, z = z0 * k; this.cam.position.set(x * s, y, z * s); this.controls.target.set(...DEFAULT_CAM.target); this.controls.update(); }
 
   /** Frame the board and estimated devices together after calibration. */
   showCalibrationPositions() {
