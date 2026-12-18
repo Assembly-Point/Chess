@@ -31,7 +31,7 @@ export async function analyzePosition(fen: string, options: AnalysisOptions = {}
   if (options.signal?.aborted) throw new DOMException("Stopped", "AbortError");
   if (terminal) return base;
   // Without the engine files, say so plainly instead of starting a worker that cannot load.
-  if (!options.worker && !(await stockfishInstalled())) throw new Error(STOCKFISH_MISSING);
+  if (!options.worker && (await stockfishInstalled()) === false) throw new Error(STOCKFISH_MISSING);
   const movetime = Math.min(5000, Math.max(100, Math.round(Number(options.movetime_ms) || 1000)));
   return new Promise((resolve, reject) => {
     let worker: Worker | undefined, stage: "uci" | "ready" | "search" = "uci", finished = false;

@@ -3,10 +3,10 @@ import { recordAction } from "./errorReport";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "Unknown error");
 
-/** Shows an uncaught error to the user (never only in the console) with Copy for AI. Skips when another notice is already open. */
+/** Shows an uncaught error to the user (never only in the console) with Copy for AI. The newest error replaces an open notice, so none is dropped silently. */
 export function reportError(error: unknown, doing = "Using the app", where?: string) {
   console.error(error);
-  if (document.querySelector(".notice")) return;
+  document.querySelectorAll(".notice").forEach((n) => n.remove());
   notify(messageOf(error), [], "warn", { title: "Something went wrong", error: { doing, happened: messageOf(error), error, where } });
 }
 

@@ -17,6 +17,7 @@ import { drawTableOverlay, PROJECTED_OVERLAY_MARGIN, PROJECTED_OVERLAY_SIZE } fr
 import { pieceGeometry } from "./pieces";
 import { projectableSurfaces, surfaceMesh } from "./surfaces";
 import { fxEngine } from "../fx/engine";
+import { fovForAspect } from "./fov";
 
 /** Releases the GPU buffers and material of a scene object that is being removed (its textures are kept: they are shared). */
 function freeObject(o: THREE.Object3D) {
@@ -444,7 +445,7 @@ export class WorldView {
   resize() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
-    if (this.canvas.width !== Math.floor(w * this.renderer.getPixelRatio())) { this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
+    if (this.canvas.width !== Math.floor(w * this.renderer.getPixelRatio())) { this.renderer.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = fovForAspect(w / h); this.cam.updateProjectionMatrix(); }
   }
 
   render(now: number) {

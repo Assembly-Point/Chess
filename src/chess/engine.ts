@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { stockfishInstalled } from "./stockfishFiles";
 
 export interface Engine {
   setElo(elo: number): void;
@@ -94,9 +95,6 @@ export class GreedyEngine implements Engine {
 }
 
 export async function createEngine(): Promise<Engine> {
-  try {
-    const head = await fetch(`${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.wasm`, { method: "HEAD" });
-    if (head.ok && !String(head.headers.get("content-type")).includes("html")) return new StockfishEngine();
-  } catch { /* fall through */ }
+  if ((await stockfishInstalled()) === true) return new StockfishEngine();
   return new GreedyEngine();
 }

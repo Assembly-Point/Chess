@@ -33,9 +33,10 @@ async function render(mode: string, bg: string): Promise<Blob> {
 }
 
 document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach((btn) => {
+  // Read the label once, before any failure changes it, so a second failure cannot make the restored label "Download failed".
+  const label = btn.textContent ?? "";
   btn.addEventListener("click", async () => {
     const mode = btn.dataset.logotype ?? "transparent";
-    const label = btn.textContent ?? "";
     btn.disabled = true;
     try {
       const url = URL.createObjectURL(await render(mode, btn.dataset.bg ?? "#02060d"));

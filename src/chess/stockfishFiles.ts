@@ -3,11 +3,28 @@
 
 export const STOCKFISH_MISSING = "Stockfish is not installed. Run npm run setup:stockfish to add it. No engine evaluation is available.";
 
-export async function stockfishInstalled(base = import.meta.env.BASE_URL): Promise<boolean> {
-  try {
-    const r = await fetch(`${base}stockfish/stockfish-19-lite-single.wasm`, { method: "HEAD" });
-    return r.ok && !String(r.headers.get("content-type")).includes("html");
-  } catch {
-    return false;
+/** true or false once the server has answered; null when the request itself failed (offline, server down). */
+let answer: Promise<boolean | null> | null = null;
+
+/** Asks once per page load. A definite answer is kept; a failed request is retried on the next call. */
+export function stockfishInstalled(base = import.meta.env.BASE_URL): Promise<boolean | null> {
+  if (!answer) {
+    answer = (async () => {
+      try {
+        const r = await fetch(`${base}stockfish/stockfish-19-lite-single.wasm`, { method: "HEAD" });
+        return r.ok && !String(r.headers.get("content-type")).includes("html");
+      } catch {
+        return null;
+      }
+    })().then((result) => {
+      if (result === null) answer = null; // network trouble: try again next time
+      return result;
+    });
   }
+  return answer;
+}
+
+/** Test helper: forget the cached answer. */
+export function resetStockfishCheck() {
+  answer = null;
 }

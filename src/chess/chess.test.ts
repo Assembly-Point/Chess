@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardBelief } from "../vision/types";
+import { resetStockfishCheck } from "./stockfishFiles";
 import { sqIndex } from "../vision/types";
 import { GreedyEngine, STOCKFISH_MIN_ELO, StockfishEngine, createEngine, slipRate } from "./engine";
 import { PositionTracker, defaultTrackerConfig } from "./tracker";
@@ -211,6 +212,8 @@ describe("GreedyEngine", () => {
 });
 
 describe("createEngine", () => {
+  // The install check is asked once per page load; each test asks again.
+  beforeEach(() => resetStockfishCheck());
   afterEach(() => vi.unstubAllGlobals());
   it("uses Stockfish when the wasm is served", async () => {
     vi.stubGlobal("Worker", FakeWorker);
