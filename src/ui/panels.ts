@@ -246,9 +246,9 @@ export class TablePanel {
         radioMenu("Piece set", PIECE_SETS.map((s) => ({ value: s.id, label: s.name })), () => pieceSet().id, setPieceSet),
       ] },
       { kind: "submenu", label: "Share", icon: "export", items: () => [
-        { kind: "action", label: "Copy PGN", icon: "copy", hint: "Copy the game in PGN, the usual way to save or share a chess game.", run: () => copyText(virtualTable.game.pgn()) },
-        { kind: "action", label: "Copy FEN", icon: "copy", hint: "Copy the current position as FEN, so you can paste it into an analysis board.", run: () => copyText(virtualTable.game.fen()) },
-        { kind: "action", label: "Download PGN", icon: "export", hint: "Save the game as a PGN file, so it does not vanish when you leave.", run: () => downloadText("chess-xp.pgn", virtualTable.game.pgn()) },
+        { kind: "action", label: "Copy PGN", icon: "copy", hint: "Copy the game in PGN, the usual way to save or share a chess game.", run: () => this.copyPgn() },
+        { kind: "action", label: "Copy FEN", icon: "copy", hint: "Copy the current position as FEN, so you can paste it into an analysis board.", run: () => this.copyFen() },
+        { kind: "action", label: "Download PGN", icon: "export", hint: "Save the game as a PGN file, so it does not vanish when you leave.", run: () => this.downloadPgn() },
       ] },
     ];
   }
@@ -367,11 +367,19 @@ export class TablePanel {
     this.banner.replaceChildren(msg, rematch);
   }
   /** Puts every piece back, clears a resignation or an agreed draw, and drops the stored game so a restart does not bring it back. */
-  private startFresh() {
+  startFresh() {
     requestNewGame();
     this.pending = null; this.viewPly = null; this.sel = null; this.drag = null;
     this.paintPromo(); this.banner.hidden = true; this.banner.replaceChildren(); virtualTable.reset(); this.paintGame(); this.paintBoardAria();
   }
+  /** Takes back the last move, or cancels a resignation. */
+  takeback() {
+    if (!virtualTable.takeback()) return;
+    this.viewPly = null; this.sel = null; this.pending = null; this.paintPromo(); this.paintGame(); this.paintBoardAria();
+  }
+  copyPgn() { copyText(virtualTable.game.pgn()); }
+  copyFen() { copyText(virtualTable.game.fen()); }
+  downloadPgn() { downloadText("chess-xp.pgn", virtualTable.game.pgn()); }
   private paintFlip() {
     const on = flipped();
     this.flipBtn.classList.toggle("on", on);

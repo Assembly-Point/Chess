@@ -39,6 +39,11 @@
 - Setup: Cameras counts cameras that really send a picture ("1 of 3 working"); Launch gives every notice a "Fix in <step>" button; Projectors shows Calibrate, Open and Close with test patterns folded; Narration folds reorder and remove into one group; Voice folds server and voice fields under "Server and voices (advanced)"; Room shows the DMX address only when DMX is on.
 - Top bar: the status menu keeps board, move and camera readings up front and folds speed, memory and build facts into "Technical details". On phones the pill is a dot and the Game tab no longer runs past the screen edge.
 - Game tab: without a camera, "Play with the mouse" now works: the first click move opens the game. The panel button "More" is now "Options". World: the mouse wheel scrolls the page; Ctrl + wheel zooms the 3D view. Setup: Back and Next stay pinned at the bottom of each step.
+## 2026-12-10
+- Game tab: keyboard shortcuts to undo, reset, skip a move's animation, copy or download the game, and mute or adjust the narrator. Press ? for the list, which also opens on your first visit.
+  fr: Onglet de partie : des raccourcis clavier pour annuler un coup, recommencer, passer l’animation d’un coup, copier ou télécharger la partie, et couper ou régler le narrateur. Appuyez sur ? pour voir la liste, qui s’ouvre aussi à votre première visite.
+- Game tab: a Narrator button mutes the commentary, and a slider beside it sets its volume. Both are kept after a reload.
+  fr: Onglet de partie : un bouton Narrator coupe les commentaires, et un curseur à côté règle leur volume. Les deux sont conservés après un rechargement.
 - Game tab: one clear camera card ("Camera blocked", "Allow camera", "Play on screen") replaces four overlapping messages.
 - Game tab: Flip, Takeback and More now show labels; Resign is red and asks before it ends the game; clocks appear once.
 - Top bar: one status pill ("Ready" or the problem, like "Camera off") with every reading inside; undo, redo and Pause appear only when usable.

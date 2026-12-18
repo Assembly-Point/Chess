@@ -1,6 +1,21 @@
 import { mixer } from "../scene/mixer";
 import { withIcon } from "./icons";
 
+export function toggleNarrator() {
+  if (mixer.gain("narration") > 0) { mixer.setNarrationMuted(true); return; }
+  // unmuting must be heard: lift whatever was silencing the narrators
+  const s = mixer.get();
+  if (s.muted) mixer.setMuted(false);
+  if (s.master === 0) mixer.set("master", 1);
+  if (s.narration === 0) mixer.set("narration", 1);
+  mixer.setNarrationMuted(false);
+}
+
+/** Moves the narrators' level by `delta` percentage points. */
+export function nudgeNarrator(delta: number) {
+  mixer.set("narration", (Math.round(mixer.get().narration * 100) + delta) / 100);
+}
+
 /** Mute button and volume slider for the commentators. Drives the mixer's narration bus, which saves it and reaches every voice engine. */
 export function narratorControl(): HTMLElement {
   const root = document.createElement("div"); root.className = "cc-narrator";
@@ -12,15 +27,7 @@ export function narratorControl(): HTMLElement {
   const out = document.createElement("output");
   root.append(button, slider, out);
 
-  button.onclick = () => {
-    if (mixer.gain("narration") > 0) { mixer.setNarrationMuted(true); return; }
-    // unmuting must be heard: lift whatever was silencing the narrators
-    const s = mixer.get();
-    if (s.muted) mixer.setMuted(false);
-    if (s.master === 0) mixer.set("master", 1);
-    if (s.narration === 0) mixer.set("narration", 1);
-    mixer.setNarrationMuted(false);
-  };
+  button.onclick = toggleNarrator;
   slider.oninput = () => mixer.set("narration", Number(slider.value) / 100);
 
   const sync = () => {

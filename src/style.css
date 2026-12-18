@@ -645,6 +645,15 @@ body.simple .simple-input{display:block;flex:none;border:1px solid var(--border,
 
 .calibrate-dialog { width: min(760px, 94vw); max-height: 90vh; overflow: auto; background: #132129; color: #dfebed; border: 1px solid #52717b; padding: 24px; }
 .calibrate-dialog::backdrop { background: #0009; }
+.keys-dialog{width:min(380px,92vw);max-height:90vh;padding:0;border:1px solid var(--line-hi);border-radius:12px;background:var(--ink-1);color:var(--text)}
+.keys-dialog::backdrop{background:var(--scrim)}
+.keys-dialog>div{display:grid;gap:16px;padding:22px}
+.keys-dialog h2{margin:0;font:600 var(--t-md)/1.2 var(--font-ui)}
+.keys-dialog dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center;margin:0}
+.keys-dialog dt{display:flex;gap:4px}
+.keys-dialog dd{margin:0;font-size:var(--t-sm)}
+.keys-dialog kbd{min-width:24px;box-sizing:border-box;padding:0 6px;border:1px solid var(--line-hi);border-radius:4px;background:var(--ink-2);text-align:center;font:500 var(--t-xs)/22px var(--font-ui)}
+.keys-dialog button{justify-self:end}
 
 .alignprog{position:fixed;z-index:60;width:min(300px,calc(100vw - 16px));padding:10px 12px;background:var(--ink-2);border:1px solid var(--line-hi);border-radius:var(--radius);box-shadow:0 8px 24px #0008;font-size:var(--t-xs)}
 .alignprog b{display:block;margin-bottom:4px}
