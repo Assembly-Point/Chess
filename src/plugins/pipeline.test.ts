@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { Chess } from "chess.js";
 import { VirtualTable } from "../sim/virtualTable";
 import { RIGS, rigCorners } from "../sim/rigs";
@@ -11,6 +13,11 @@ import { NetPool } from "../vision/netPool";
 import { handle, type NetReq } from "../vision/netWorker";
 import { extractBoard } from "../vision/boardImage";
 import { hasTypedViewCnn, loadTypedViewCnn } from "../vision/viewModel";
+
+// The weights are fetched by URL in the app; in tests the same URL is answered from the source folder.
+beforeAll(() => {
+  vi.stubGlobal("fetch", async (url: string) => new Response(readFileSync(join(process.cwd(), "src/vision", basename(url))), { headers: { "content-type": "application/json" } }));
+});
 import { bus } from "../core/bus";
 import { Graph } from "../core/graph";
 import { createRegistry } from "./index";

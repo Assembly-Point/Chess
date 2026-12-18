@@ -23,3 +23,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: phone 3D view default camera backs off so the whole table and score panel fit. Files: src/world/view.ts, src/world/fov.ts, CHANGELOG.md
 2026-12-18 claude: brand PNG buttons bind after translation (French label restored); stockfish answer race fixed. Files: src/brandDownload.ts, src/brandDownload.test.ts, src/brandPage.ts, src/chess/stockfishFiles.ts
 - 2026-12-18 08:50 claude: perf size [--build] and perf load <url> (tools/overnight/perf-measure.mjs), history in .overnight/perf.json; 71 self-tests
+2026-12-18 claude: view-reader weights load from one shared file (app and netWorker both fetch it). Build: 8696.6 KB -> 5981 KB gzipped (-2715 KB). Files: src/vision/viewModel.ts, src/plugins/pipeline.test.ts
