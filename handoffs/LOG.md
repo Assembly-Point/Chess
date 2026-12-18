@@ -30,3 +30,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 - 2026-12-18 09:40 claude: workflows declare contents: read (ci.yml, deploy.yml); neither writes to GitHub; YAML validated
 2026-12-18 claude: phone Takeback, Resign and Draw stay off until the computer's game is live. Files: src/remote/client.ts, src/remote/client.test.ts
 2026-12-18 claude: join dialog: Tab stays inside, Escape closes once a code is known. Files: src/remote/client.ts, src/remote/client.test.ts
+- 2026-12-18 10:00 claude: final-report (tools/overnight/final-report.mjs) compares bundle, load and check numbers with the first recorded ones; check records a test summary; 83 self-tests
