@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-18
+- The settings page is in French by default, with the same header as Status and Changelog (App, Status, Changelog, and an EN/FR switch).
+  fr: La page des réglages est en français par défaut, avec le même en-tête que État et Journal des changements (Application, État, Journal des changements, et un bouton EN/FR).
 - If a narrator voice fails to play, the app now shows why on screen, with a "Copy for AI" button, instead of staying silent.
   fr: Si une voix du narrateur ne joue pas, l'app affiche maintenant la raison à l'écran, avec un bouton « Copier pour l'IA », au lieu de rester muette.
 

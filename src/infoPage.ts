@@ -4,6 +4,8 @@ import "@fontsource/chakra-petch/600.css";
 import changelogMd from "../CHANGELOG.md?raw";
 import { BUILD, REPO_URL, parseChangelog, short, versionLine } from "./setup/buildInfo";
 import { ago } from "./setup/backups";
+import { T, fr, infoNav } from "./infoNav";
+const base = new URL("../", location.href).href; // the app root, whatever the base path
 
 const css = `
 :root{--bg:#02060d;--ink:#f2f8ff;--dim:#9fb6cf;--line:#2a4a6e;--panel:#0a1827;--ok:#4cd68a;--bad:#ff6b6b;--warn:#f2b84b}
@@ -20,19 +22,7 @@ li:last-child{border-bottom-width:1px;border-radius:0 0 10px 10px}li:first-child
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const root = document.getElementById("info")!;
 const style = el("style"); style.textContent = css; document.head.append(style);
-const base = new URL("../", location.href).href; // the app root, whatever the base path
 const page = document.body.dataset.page;
-const fr = () => (localStorage.getItem("chess-xp.lang") ?? navigator.language).toLowerCase().startsWith("fr");
-const T = (en: string, f: string) => (fr() ? f : en);
-
-function nav(): HTMLElement {
-  const n = el("nav");
-  const app = el("a", "", T("App", "Application")); app.href = base;
-  const st = el("a", "", T("Status", "État")); st.href = `${base}status/`;
-  const cl = el("a", "", T("Changelog", "Journal des changements")); cl.href = `${base}changelog/`;
-  const lang = el("button", "lang", fr() ? "EN" : "FR"); lang.onclick = () => { localStorage.setItem("chess-xp.lang", fr() ? "en" : "fr"); location.reload(); };
-  n.append(app, st, cl, lang); return n;
-}
 function row(label: string, value: string | Node, tone = ""): HTMLElement {
   const r = el("div", "row"); const v = el("span", tone); v.append(value);
   r.append(el("span", "", label), v); return r;
@@ -44,7 +34,7 @@ async function getJson(path: string): Promise<any | null> {
 }
 
 async function status() {
-  root.append(nav(), el("h1", "", T("Status", "État")));
+  root.append(infoNav(), el("h1", "", T("Status", "État")));
   const group = el("div"); root.append(group);
   group.append(
     row(T("Version", "Version"), versionLine(BUILD)),
@@ -63,7 +53,7 @@ async function status() {
 }
 
 function changelog() {
-  root.append(nav(), el("h1", "", T("Changelog", "Journal des changements")));
+  root.append(infoNav(), el("h1", "", T("Changelog", "Journal des changements")));
   for (const sec of parseChangelog(changelogMd)) {
     root.append(el("h2", "", sec.date));
     const ul = el("ul");
