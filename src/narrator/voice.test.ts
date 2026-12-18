@@ -53,3 +53,16 @@ it("sends VoiceStudio the selected profile and reports an upstream error", async
   }
 });
 
+
+it("shows a failed narrator line on screen instead of failing silently", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: { message: "Voice profile not found" } }, { status: 404 })));
+  try {
+    setSpeechReady(true);
+    speak("Bonjour", "B", { ...settings, provider: "voicestudio", studioKey: "local-key", studioVoiceB: "missing" });
+    await vi.waitFor(() => expect(document.querySelector(".notice")?.textContent).toContain("VoiceStudio 404: Voice profile not found"));
+  } finally {
+    setSpeechReady(false);
+    document.querySelectorAll(".notice").forEach((n) => n.remove());
+    vi.unstubAllGlobals();
+  }
+});
