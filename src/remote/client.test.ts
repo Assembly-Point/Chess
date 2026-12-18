@@ -191,6 +191,19 @@ describe("phone page", () => {
     stop(); stop = mountRemote(host(), { fetchFn: f as never, base: "/", poll: 5, storage: store }).stop; await flush();
     expect(q(".rm-acts").hidden).toBe(true); expect(q('[aria-label="Watch only"]').getAttribute("aria-pressed")).toBe("true");
   });
+  it("closes the join dialog with Escape once a code is known, and keeps Tab inside it", async () => {
+    start(vi.fn(() => Promise.reject(new Error("offline")))); await flush();
+    q<HTMLButtonElement>('[aria-label="Join another game"]').click();
+    const dialog = q(".rm-join-pop");
+    const input = q<HTMLInputElement>('[aria-label="Join code"]');
+    expect(document.activeElement).toBe(input);
+    const join = q<HTMLButtonElement>(".rm-join-pop button[type=submit]");
+    join.focus();
+    join.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+    expect(document.activeElement).toBe(input); // wraps from the last control to the first
+    dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(document.querySelector(".rm-join-pop")).toBeNull(); // this session already has a code, so Escape closes
+  });
   it("keeps takeback, resign and draw off until the computer's game is live", async () => {
     const f = vi.fn(() => Promise.reject(new Error("offline")));
     start(f); await flush();

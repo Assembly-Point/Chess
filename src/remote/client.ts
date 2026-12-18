@@ -70,6 +70,16 @@ export function mountRemote(root: HTMLElement, deps: RemoteDeps = {}) {
       if (!code) { err.textContent = "Type the code from the computer."; return; }
       write("chess.remote.code", code); clearTimeout(timer); rev = -1; st = null; pop.remove(); draw(); void poll();
     };
+    // Keyboard users stay inside the dialog: Tab wraps within it, and Escape closes it once a code is known.
+    pop.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && code) { e.preventDefault(); pop.remove(); return; }
+      if (e.key !== "Tab") return;
+      const items = [...f.querySelectorAll<HTMLElement>("input,button")].filter((x) => !(x as HTMLButtonElement).disabled);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     pop.append(f); page.append(pop); i.focus();
   }
 
