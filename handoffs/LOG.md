@@ -5,3 +5,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 - 2026-12-16 claude: login origin_mismatch fixed: https://alderoberge.com is now an authorized origin on the Assembly Point OAuth client (used by /chess and /cards). No code change.
 - 2026-12-16 17:35 claude: /brand logotype section with SVG and PNG downloads (see handoffs/2026-12-16-1730-claude-brand-logotype.md)
 2026-12-18 claude: brand page download button restores its label after a failure. Files: src/brandDownload.ts
+2026-12-18 claude: added scripts/smoke-pages.cjs (page load smoke test, phone + desktop). Files: scripts/smoke-pages.cjs, handoffs/OPEN.md
