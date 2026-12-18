@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-18
+- On phones, the webcam picker in the Game tab no longer runs past the edge of its panel.
+  fr: Sur téléphone, le choix de la webcam dans l'onglet Partie ne dépasse plus le bord de son panneau.
 - The brand page is in French by default, with the same EN/FR switch and header as the other pages.
   fr: La page de marque est en français par défaut, avec le même bouton EN/FR et le même en-tête que les autres pages.
 - The settings page is in French by default, with the same header as Status and Changelog (App, Status, Changelog, and an EN/FR switch).
