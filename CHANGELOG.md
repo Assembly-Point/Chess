@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-18
+- The brand page is in French by default, with the same EN/FR switch and header as the other pages.
+  fr: La page de marque est en français par défaut, avec le même bouton EN/FR et le même en-tête que les autres pages.
 - The settings page is in French by default, with the same header as Status and Changelog (App, Status, Changelog, and an EN/FR switch).
   fr: La page des réglages est en français par défaut, avec le même en-tête que État et Journal des changements (Application, État, Journal des changements, et un bouton EN/FR).
 - If a narrator voice fails to play, the app now shows why on screen, with a "Copy for AI" button, instead of staying silent.

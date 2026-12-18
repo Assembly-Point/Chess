@@ -1,3 +1,4 @@
+import { T } from "./infoNav";
 // Brand page downloads: PNG versions of the logotype, made in the browser (nothing binary is stored).
 // The text is drawn with the page's own typeface (Chakra Petch 700, loaded by brandPage.ts), as in public/logotype.svg.
 const TEXT = "Chess XP";
@@ -43,7 +44,7 @@ document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       console.error("Logotype PNG download failed", e);
-      btn.textContent = "Download failed";
+      btn.textContent = T("Download failed", "Téléchargement échoué");
       // Put the label back after a moment, so the button does not stay broken.
       setTimeout(() => { btn.textContent = label; }, 3000);
     } finally { btn.disabled = false; }
