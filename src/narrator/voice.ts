@@ -2,6 +2,7 @@
 import { mixer } from "../scene/mixer";
 import { vendorFetch } from "../net/vendorFetch";
 import type { Speaker } from "./coach";
+import { reportError } from "../ui/errorSurface";
 
 export interface VoiceSettings {
   provider: "browser" | "elevenlabs" | "voicestudio";
@@ -180,7 +181,7 @@ function speakEleven(text: string, who: Speaker, s: VoiceSettings) {
       if (my !== epoch) return;
       await playBlob(blob, () => s.volume * narrationLevel());
     } catch (error) {
-      if (my === epoch) console.error("ElevenLabs speech failed:", error);
+      if (my === epoch) reportError(error, "Playing the narrator's voice (ElevenLabs)", "src/narrator/voice.ts");
     }
   });
 }
@@ -219,7 +220,7 @@ export const VOICESTUDIO_PROVIDER: TtsProvider = {
         const blob = await fetchVoiceStudio(text, who, settings);
         if (generation === epoch) await playBlob(blob, () => settings.volume * narrationLevel());
       } catch (error) {
-        if (generation === epoch) console.error("VoiceStudio speech failed:", error);
+        if (generation === epoch) reportError(error, "Playing the narrator's voice (VoiceStudio)", "src/narrator/voice.ts");
       }
     });
   },

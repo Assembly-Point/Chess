@@ -34,6 +34,7 @@ async function render(mode: string, bg: string): Promise<Blob> {
 document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach((btn) => {
   btn.addEventListener("click", async () => {
     const mode = btn.dataset.logotype ?? "transparent";
+    const label = btn.textContent ?? "";
     btn.disabled = true;
     try {
       const url = URL.createObjectURL(await render(mode, btn.dataset.bg ?? "#02060d"));
@@ -43,6 +44,8 @@ document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach
     } catch (e) {
       console.error("Logotype PNG download failed", e);
       btn.textContent = "Download failed";
+      // Put the label back after a moment, so the button does not stay broken.
+      setTimeout(() => { btn.textContent = label; }, 3000);
     } finally { btn.disabled = false; }
   });
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18
+- If a narrator voice fails to play, the app now shows why on screen, with a "Copy for AI" button, instead of staying silent.
+  fr: Si une voix du narrateur ne joue pas, l'app affiche maintenant la raison à l'écran, avec un bouton « Copier pour l'IA », au lieu de rester muette.
+
 ## 2026-12-17
 - The site has a /settings page to pick the theme and light, dark or system mode, and to clear saved settings.
   fr: Le site a une page /settings pour choisir le thème et le mode clair, sombre ou système, et effacer les réglages enregistrés.
