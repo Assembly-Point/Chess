@@ -32,6 +32,8 @@ async function render(mode: string, bg: string): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob failed"))), "image/png"));
 }
 
+/** Wires the PNG buttons. Call after the page has translated its labels, so each button remembers the label the visitor sees. */
+export function bindLogotypeDownloads() {
 document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach((btn) => {
   // Read the label once, before any failure changes it, so a second failure cannot make the restored label "Download failed".
   const label = btn.textContent ?? "";
@@ -51,3 +53,4 @@ document.querySelectorAll<HTMLButtonElement>("button.dl[data-logotype]").forEach
     } finally { btn.disabled = false; }
   });
 });
+}

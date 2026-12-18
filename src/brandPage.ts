@@ -5,8 +5,8 @@ import "@fontsource/chakra-petch/600.css";
 import "@fontsource/chakra-petch/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
-import "./brandDownload";
 import { INFO_NAV_CSS, fr, infoNav } from "./infoNav";
+import { bindLogotypeDownloads } from "./brandDownload";
 
 // French text lives in data-fr attributes next to the English; the page is French by default, English on request.
 function translate() {
@@ -23,3 +23,4 @@ function translate() {
 }
 
 translate();
+bindLogotypeDownloads();

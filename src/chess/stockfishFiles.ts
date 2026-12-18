@@ -9,7 +9,7 @@ let answer: Promise<boolean | null> | null = null;
 /** Asks once per page load. A definite answer is kept; a failed request is retried on the next call. */
 export function stockfishInstalled(base = import.meta.env.BASE_URL): Promise<boolean | null> {
   if (!answer) {
-    answer = (async () => {
+    const asking: Promise<boolean | null> = (async () => {
       try {
         const r = await fetch(`${base}stockfish/stockfish-19-lite-single.wasm`, { method: "HEAD" });
         return r.ok && !String(r.headers.get("content-type")).includes("html");
@@ -17,9 +17,11 @@ export function stockfishInstalled(base = import.meta.env.BASE_URL): Promise<boo
         return null;
       }
     })().then((result) => {
-      if (result === null) answer = null; // network trouble: try again next time
+      // Network trouble: forget this attempt, but only if no newer attempt has taken its place.
+      if (result === null && answer === asking) answer = null;
       return result;
     });
+    answer = asking;
   }
   return answer;
 }
