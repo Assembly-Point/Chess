@@ -15,6 +15,7 @@
 //   orchestrator beat [pid]       the orchestrator reports it is alive (pass its own pid)
 //   orchestrator check [--max-min N] exit 1 when the orchestrator has not beaten recently
 //   check typecheck|test [files]  run a check, record timing, record failure signatures
+//   ci <file.json | ->            summarise gh api workflow runs (exit 1 if any failed)
 //   diag                          environment diagnostics
 //   selftest                      run the command center's own tests
 //   perf                          timing summary per command and check
@@ -24,7 +25,7 @@
 //
 // State lives in .overnight/ (gitignored). Set OVERNIGHT_DIR to point elsewhere, e.g. in tests.
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stateDir, readJson, writeJsonAtomic } from "./store.mjs";
@@ -32,6 +33,7 @@ import * as Q from "./queue.mjs";
 import * as A from "./agents.mjs";
 import * as M from "./metrics.mjs";
 import { runCheck, diagnose, vitestArgs } from "./checks.mjs";
+import { summarizeRuns, formatCi } from "./ci.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
@@ -202,6 +204,24 @@ function cmdStatus() {
   return lines.join("\n");
 }
 
+// `ci` reads gh API runs JSON from a file or stdin: gh api repos/OWNER/REPO/actions/runs | npm run overnight -- ci -
+function cmdCi([source]) {
+  if (!source) throw new Error("Usage: ci <file.json | ->  (pipe in: gh api repos/OWNER/REPO/actions/runs)");
+  const text = source === "-" ? readFileSync(0, "utf8") : readFileSync(source, "utf8");
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error("CI input is not JSON. Check the gh api call and its auth.");
+  }
+  const summary = summarizeRuns(json);
+  const metrics = load("metrics.json", M.emptyMetrics());
+  if (summary.failing.length) M.recordSignature(metrics, `ci:${summary.failing[0].name} ${summary.failing[0].conclusion}`);
+  save("metrics.json", metrics);
+  process.exitCode = summary.failing.length ? 1 : 0;
+  return formatCi(summary);
+}
+
 function cmdPerf() {
   const rows = M.timingSummary(load("metrics.json", M.emptyMetrics()));
   if (!rows.length) return "No timings recorded yet.";
@@ -241,6 +261,7 @@ function cmdMemory([sub, ...rest]) {
 
 const commands = {
   status: cmdStatus,
+  ci: cmdCi,
   queue: cmdQueue,
   agent: cmdAgent,
   orchestrator: cmdOrchestrator,

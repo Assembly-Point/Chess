@@ -7,3 +7,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 - 2026-12-18 06:41 claude: overnight command center added (tools/overnight/, npm run overnight) (tools/overnight, package.json, .gitignore)
 2026-12-18 claude: brand page download button restores its label after a failure. Files: src/brandDownload.ts
 2026-12-18 claude: added scripts/smoke-pages.cjs (page load smoke test, phone + desktop). Files: scripts/smoke-pages.cjs, handoffs/OPEN.md
+- 2026-12-18 06:50 claude: `overnight ci <file|->` summarises gh API workflow runs (tools/overnight/ci.mjs); live CI fetch blocked by the repo path proxy
