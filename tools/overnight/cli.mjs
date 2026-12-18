@@ -262,9 +262,11 @@ function cmdDiag() {
 }
 
 function cmdSelftest() {
+  // One of the tests calls selftest itself; the guard stops that from starting another full run.
+  if (process.env.OVERNIGHT_IN_SELFTEST) return "selftest is already running; not starting a nested run.";
   const testDir = join(here, "test");
   const files = readdirSync(testDir).filter((f) => f.endsWith(".test.mjs")).map((f) => join(testDir, f));
-  const res = spawnSync(process.execPath, ["--test", ...files], { cwd: root, encoding: "utf8" });
+  const res = spawnSync(process.execPath, ["--test", ...files], { cwd: root, encoding: "utf8", env: { ...process.env, OVERNIGHT_IN_SELFTEST: "1" } });
   process.exitCode = res.status ?? 1;
   return `${res.stdout ?? ""}${res.stderr ?? ""}`.trim();
 }
