@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+// Overnight command center. Run from the repo root with `npm run overnight -- <command>`.
+//
+//   status                        queue counts, stalled agents, orchestrator liveness, recurring failures
+//   queue add <title>             add a task
+//   queue list [status]           list tasks (optionally only queued|running|done|failed)
+//   queue next <agent>            claim the oldest queued task for an agent
+//   queue done <id> [note]        mark a task done
+//   queue fail <id> <note>        mark a task failed (the note is kept)
+//   queue orphans                 running tasks whose agent stopped heartbeating
+//   agent beat <name> [task]      heartbeat for an agent
+//   agent finish <name>           the agent has no task left
+//   agent list                    agents and their last heartbeat
+//   agent stalled [--stale-min N] agents with a task and no heartbeat for N minutes (default 15)
+//   orchestrator beat [pid]       the orchestrator reports it is alive (pass its own pid)
+//   orchestrator check [--max-min N] exit 1 when the orchestrator has not beaten recently
+//   check typecheck|test [files]  run a check, record timing, record failure signatures
+//   diag                          environment diagnostics
+//   selftest                      run the command center's own tests
+//   perf                          timing summary per command and check
+//   inefficiency                  failure signatures that recur (candidates for a fix)
+//   memory set <key> <value>      persistent note for later sessions
+//   memory get <key> | list | forget <key>
+//
+// State lives in .overnight/ (gitignored). Set OVERNIGHT_DIR to point elsewhere, e.g. in tests.
+import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { stateDir, readJson, writeJsonAtomic } from "./store.mjs";
+import * as Q from "./queue.mjs";
+import * as A from "./agents.mjs";
+import * as M from "./metrics.mjs";
+import { runCheck, diagnose, vitestArgs } from "./checks.mjs";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
+const dir = stateDir(root);
+const file = (name) => join(dir, name);
+
+const load = (name, fallback) => readJson(file(name), fallback);
+const save = (name, data) => writeJsonAtomic(file(name), data);
+
+function flag(args, name, fallback) {
+  const i = args.indexOf(name);
+  if (i === -1) return fallback;
+  const value = Number(args[i + 1]);
+  args.splice(i, 2);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function out(value) {
+  console.log(typeof value === "string" ? value : JSON.stringify(value, null, 2));
+}
+
+function fmtTask(t) {
+  const owner = t.owner ? ` [${t.owner}]` : "";
+  return `#${t.id} ${t.status.padEnd(7)} ${t.title}${owner}${t.note ? `  (${t.note})` : ""}`;
+}
+
+function cmdQueue([sub, ...rest]) {
+  const queue = load("queue.json", Q.emptyQueue());
+  const now = Date.now();
+  switch (sub) {
+    case "add": {
+      const task = Q.addTask(queue, rest.join(" "), now);
+      save("queue.json", queue);
+      return `Added ${fmtTask(task)}`;
+    }
+    case "list": {
+      const tasks = rest[0] ? queue.tasks.filter((t) => t.status === rest[0]) : queue.tasks;
+      return tasks.length ? tasks.map(fmtTask).join("\n") : "No tasks.";
+    }
+    case "next": {
+      const agent = rest[0] || "unnamed";
+      const task = Q.claimNext(queue, agent, now);
+      if (!task) return "Nothing queued.";
+      save("queue.json", queue);
+      const agents = load("agents.json", A.emptyAgents());
+      A.beat(agents, agent, { task: `#${task.id} ${task.title}`, now });
+      save("agents.json", agents);
+      return `Claimed ${fmtTask(task)}`;
+    }
+    case "done":
+    case "fail": {
+      const [id, ...note] = rest;
+      const task = Q.setStatus(queue, id, sub === "done" ? "done" : "failed", note.join(" "), now);
+      save("queue.json", queue);
+      return `Updated ${fmtTask(task)}`;
+    }
+    case "orphans": {
+      const agents = load("agents.json", A.emptyAgents());
+      const orphans = Q.orphanedTasks(queue, (name) => A.isStalled(agents, name, now));
+      return orphans.length ? orphans.map(fmtTask).join("\n") : "No orphaned tasks.";
+    }
+    default:
+      throw new Error("Usage: queue add|list|next|done|fail|orphans");
+  }
+}
+
+function cmdAgent([sub, ...rest]) {
+  const agents = load("agents.json", A.emptyAgents());
+  const now = Date.now();
+  switch (sub) {
+    case "beat": {
+      const [name, ...task] = rest;
+      A.beat(agents, name, { task: task.length ? task.join(" ") : null, now });
+      save("agents.json", agents);
+      return `Heartbeat from ${name}.`;
+    }
+    case "finish":
+      A.finish(agents, rest[0], now);
+      save("agents.json", agents);
+      return `${rest[0]} finished.`;
+    case "list": {
+      const names = Object.keys(agents.agents);
+      if (!names.length) return "No agents have beaten yet.";
+      return names
+        .map((n) => {
+          const a = agents.agents[n];
+          const mins = Math.round((now - a.lastBeat) / 60000);
+          return `${n.padEnd(16)} ${mins} min ago  ${a.task ?? "idle"}`;
+        })
+        .join("\n");
+    }
+    case "stalled": {
+      const staleMs = flag(rest, "--stale-min", 15) * 60 * 1000;
+      const stalled = A.stalledAgents(agents, now, staleMs);
+      return stalled.length ? `Stalled: ${stalled.join(", ")}` : "No stalled agents.";
+    }
+    default:
+      throw new Error("Usage: agent beat|finish|list|stalled");
+  }
+}
+
+function cmdOrchestrator([sub, ...rest]) {
+  const record = load("orchestrator.json", {});
+  if (sub === "beat") {
+    // The CLI exits at once, so the orchestrator passes its own pid; without one, only the beat age is checked.
+    const pid = rest[0] ? Number(rest[0]) : null;
+    if (rest[0] && !Number.isInteger(pid)) throw new Error("Usage: orchestrator beat [pid]");
+    save("orchestrator.json", { lastBeat: Date.now(), pid });
+    return `Orchestrator beat recorded${pid ? ` (pid ${pid})` : ""}.`;
+  }
+  if (sub === "check") {
+    const maxMs = flag(rest, "--max-min", 10) * 60 * 1000;
+    const status = A.orchestratorStatus(record, Date.now(), maxMs, A.pidAlive);
+    if (!status.alive) {
+      process.exitCode = 1;
+      return `Orchestrator NOT alive: ${status.reason}.`;
+    }
+    return `Orchestrator alive: ${status.reason}.`;
+  }
+  throw new Error("Usage: orchestrator beat|check");
+}
+
+function cmdCheck([kind, ...files]) {
+  const plans = {
+    typecheck: { name: "typecheck", command: "npx", args: ["tsc", "--noEmit"] },
+    test: { name: "test", command: "npx", args: vitestArgs(files) },
+  };
+  const plan = plans[kind];
+  if (!plan) throw new Error("Usage: check typecheck | check test [files...]");
+  const result = runCheck({ ...plan, cwd: root });
+  const metrics = load("metrics.json", M.emptyMetrics());
+  M.recordTiming(metrics, `check:${kind}`, result.ms);
+  if (!result.ok) M.recordSignature(metrics, result.signature);
+  save("metrics.json", metrics);
+  return `${result.ok ? "PASS" : "FAIL"} ${result.name} in ${Math.round(result.ms / 1000)}s\n${result.ok ? "" : result.tail}`;
+}
+
+function cmdDiag() {
+  const rows = diagnose(root);
+  process.exitCode = rows.every((r) => r.ok) ? 0 : 1;
+  return rows.map((r) => `${r.ok ? "ok  " : "FAIL"} ${r.check}  (${r.detail})`).join("\n");
+}
+
+function cmdSelftest() {
+  const testDir = join(here, "test");
+  const files = readdirSync(testDir).filter((f) => f.endsWith(".test.mjs")).map((f) => join(testDir, f));
+  const res = spawnSync(process.execPath, ["--test", ...files], { cwd: root, encoding: "utf8" });
+  process.exitCode = res.status ?? 1;
+  return `${res.stdout ?? ""}${res.stderr ?? ""}`.trim();
+}
+
+function cmdStatus() {
+  const now = Date.now();
+  const queue = load("queue.json", Q.emptyQueue());
+  const agents = load("agents.json", A.emptyAgents());
+  const metrics = load("metrics.json", M.emptyMetrics());
+  const orch = A.orchestratorStatus(load("orchestrator.json", {}), now, A.DEFAULT_STALE_MS, A.pidAlive);
+  const counts = Q.countByStatus(queue);
+  const stalled = A.stalledAgents(agents, now);
+  const lines = [
+    `Queue: ${counts.queued} queued, ${counts.running} running, ${counts.done} done, ${counts.failed} failed`,
+    `Orchestrator: ${orch.alive ? "alive" : "NOT alive"} (${orch.reason})`,
+    `Stalled agents: ${stalled.length ? stalled.join(", ") : "none"}`,
+    `Orphaned tasks: ${Q.orphanedTasks(queue, (n) => A.isStalled(agents, n, now)).length}`,
+  ];
+  const repeats = M.recurring(metrics, 3);
+  lines.push(repeats.length ? `Recurring failures: ${repeats.map((r) => `${r.count}x ${r.signature}`).join(" | ")}` : "Recurring failures: none");
+  return lines.join("\n");
+}
+
+function cmdPerf() {
+  const rows = M.timingSummary(load("metrics.json", M.emptyMetrics()));
+  if (!rows.length) return "No timings recorded yet.";
+  return rows.map((r) => `${r.label.padEnd(20)} runs ${r.runs}  avg ${r.avgMs} ms  max ${r.maxMs} ms`).join("\n");
+}
+
+function cmdInefficiency() {
+  const rows = M.recurring(load("metrics.json", M.emptyMetrics()), 2);
+  if (!rows.length) return "No recurring failures.";
+  return rows.map((r) => `${r.count}x  ${r.signature}\n     first ${new Date(r.firstSeen).toISOString()}  last ${new Date(r.lastSeen).toISOString()}`).join("\n");
+}
+
+function cmdMemory([sub, ...rest]) {
+  const metrics = load("metrics.json", M.emptyMetrics());
+  switch (sub) {
+    case "set":
+      M.setNote(metrics, rest[0], rest.slice(1).join(" "));
+      save("metrics.json", metrics);
+      return `Saved note ${rest[0]}.`;
+    case "get": {
+      const note = metrics.memory[rest[0]];
+      if (!note) throw new Error(`No memory note named ${rest[0]}.`);
+      return note.value;
+    }
+    case "list": {
+      const keys = Object.keys(metrics.memory);
+      return keys.length ? keys.map((k) => `${k}: ${metrics.memory[k].value}`).join("\n") : "No notes.";
+    }
+    case "forget":
+      M.forgetNote(metrics, rest[0]);
+      save("metrics.json", metrics);
+      return `Forgot ${rest[0]}.`;
+    default:
+      throw new Error("Usage: memory set|get|list|forget");
+  }
+}
+
+const commands = {
+  status: cmdStatus,
+  queue: cmdQueue,
+  agent: cmdAgent,
+  orchestrator: cmdOrchestrator,
+  check: cmdCheck,
+  diag: cmdDiag,
+  selftest: cmdSelftest,
+  perf: cmdPerf,
+  inefficiency: cmdInefficiency,
+  memory: cmdMemory,
+};
+
+export function main(argv) {
+  const [name, ...args] = argv;
+  if (!name || name === "help" || name === "--help") {
+    out(readUsage());
+    return;
+  }
+  const run = commands[name];
+  if (!run) throw new Error(`Unknown command "${name}". Run with "help" for the list.`);
+  const started = Date.now();
+  const text = run(args);
+  if (name !== "perf" && name !== "status") {
+    const metrics = load("metrics.json", M.emptyMetrics());
+    M.recordTiming(metrics, `cmd:${name}`, Date.now() - started);
+    save("metrics.json", metrics);
+  }
+  out(text);
+}
+
+function readUsage() {
+  return "overnight <command>: status | queue | agent | orchestrator | check | diag | selftest | perf | inefficiency | memory\nSee the header of tools/overnight/cli.mjs for every subcommand.";
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  try {
+    main(process.argv.slice(2));
+  } catch (err) {
+    console.error(err.message);
+    process.exitCode = 1;
+  }
+}

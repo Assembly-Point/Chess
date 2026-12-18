@@ -26,6 +26,7 @@
     "coverage": "vitest run --coverage",
     "split": "bash scripts/split-to-new-repo.sh",
     "check": "tsc --noEmit && vitest run --coverage && vite build",
+    "overnight": "node tools/overnight/cli.mjs",
     "check:ci": "tsc --noEmit && vitest run --coverage --exclude src/e2e.test.ts && vite build"
   },
   "dependencies": {

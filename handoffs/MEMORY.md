@@ -5,3 +5,4 @@ Add one line only for something new: `YYYY-MM-DD <agent>: what went wrong, what 
 A lesson seen three times moves into the "This project" section of AGENTS.md (or into a script that prevents it) and leaves this file.
 
 ## General
+- 2026-12-18 claude: the CLI exits immediately, so a long-running process must pass its own pid to `orchestrator beat`; otherwise pid liveness always reports dead.
