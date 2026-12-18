@@ -1,11 +1,12 @@
 // Morning report: one markdown page summarising the night from the state files and git history.
 // Pure rendering here; the CLI gathers the inputs.
-export function buildReport({ startedAt, now = Date.now(), commits = [], queue, metrics, ci = null, alertLines = [], proposals = [] }) {
+export function buildReport({ startedAt, endedAt, open = false, now = Date.now(), commits = [], queue, metrics, ci = null, alertLines = [], proposals = [] }) {
   const tasks = queue.tasks ?? [];
   const by = (s) => tasks.filter((t) => t.status === s);
+  const end = endedAt ?? now;
   const lines = [];
   lines.push("# Morning report", "");
-  lines.push(`Window: ${startedAt ? new Date(startedAt).toISOString() : "unknown start"} to ${new Date(now).toISOString()}.`, "");
+  lines.push(`Window: ${startedAt ? new Date(startedAt).toISOString() : "unknown start"} to ${new Date(end).toISOString()}${open ? " (run still open)" : ""}.`, "");
 
   lines.push(`## Commits (${commits.length})`);
   lines.push(...(commits.length ? commits.map((c) => `- ${c}`) : ["- none in this window"]), "");
