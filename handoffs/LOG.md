@@ -12,3 +12,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 - 2026-12-18 07:05 claude: overnight dash (one-screen dashboard) and ci saves its summary; 37 self-tests (tools/overnight)
 - 2026-12-18 07:30 claude: overnight MCP server (tools/overnight/mcp.mjs, registered in .mcp.json) exposes the CLI as tools; 47 self-tests
 2026-12-18 claude: status and changelog pages set the page language (fr/en) so screen readers read French correctly. Files: src/infoPage.ts
+- 2026-12-18 07:50 claude: overnight resume (RESUME.md), escalation after two identical check failures, and log rotation for .overnight/*.log; 55 self-tests (tools/overnight)

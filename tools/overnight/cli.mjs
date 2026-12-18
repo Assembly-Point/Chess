@@ -19,6 +19,9 @@
 //   ci <file.json | ->            summarise gh api workflow runs (exit 1 if any failed)
 //   watch [--once] [--interval-s N] [--stale-min N]  alert on stalled agents, orphaned tasks, dead orchestrator
 //   propose                       proposals from recurring failures and slow checks (saved to .overnight/proposals.md)
+//   resume                        continuation file: unfinished items, owners, next steps (.overnight/RESUME.md)
+//   (check escalates to .overnight/escalations.md when the same check fails twice with the same error)
+//   (every command first rotates .overnight/*.log files over 1 MB, keeping three)
 //   diag                          environment diagnostics
 //   selftest                      run the command center's own tests
 //   perf                          timing summary per command and check
@@ -40,6 +43,9 @@ import { runCheck, diagnose, vitestArgs } from "./checks.mjs";
 import { summarizeRuns, formatCi } from "./ci.mjs";
 import { scanOnce, watchLoop } from "./watch.mjs";
 import { proposeFrom, formatProposals } from "./proposals.mjs";
+import { buildResume } from "./resume.mjs";
+import { recordCheckResult, escalationFor, escalationLine } from "./escalation.mjs";
+import { rotateLogs } from "./rotate.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
@@ -173,8 +179,23 @@ function cmdCheck([kind, ...files]) {
   const metrics = load("metrics.json", M.emptyMetrics());
   M.recordTiming(metrics, `check:${kind}`, result.ms);
   if (!result.ok) M.recordSignature(metrics, result.signature);
+  const history = recordCheckResult(metrics.checkHistory ?? {}, kind, { ok: result.ok, signature: result.signature, at: result.at });
+  metrics.checkHistory = history;
   save("metrics.json", metrics);
-  return `${result.ok ? "PASS" : "FAIL"} ${result.name} in ${Math.round(result.ms / 1000)}s\n${result.ok ? "" : result.tail}`;
+  let text = `${result.ok ? "PASS" : "FAIL"} ${result.name} in ${Math.round(result.ms / 1000)}s\n${result.ok ? "" : result.tail}`;
+  const esc = escalationFor(history, kind);
+  if (esc) {
+    appendFileSync(file("escalations.md"), `${escalationLine(esc)}\n`);
+    text += `\n\nESCALATION: ${esc.text}`;
+  }
+  return text;
+}
+
+// Continuation file for the next session: unfinished queue items, owners and next steps.
+function cmdResume() {
+  const text = buildResume({ queue: load("queue.json", Q.emptyQueue()), agents: load("agents.json", A.emptyAgents()) });
+  writeFileSync(file("RESUME.md"), text);
+  return `${text}(saved to .overnight/RESUME.md)`;
 }
 
 function cmdDiag() {
@@ -316,6 +337,7 @@ const commands = {
   dash: cmdDash,
   ci: cmdCi,
   propose: cmdPropose,
+  resume: cmdResume,
   watch: cmdWatch,
   queue: cmdQueue,
   agent: cmdAgent,
@@ -330,6 +352,8 @@ const commands = {
 
 export async function main(argv) {
   const [name, ...args] = argv;
+  // Keeps .overnight/*.log from growing without bound during long runs.
+  rotateLogs(dir);
   if (!name || name === "help" || name === "--help") {
     out(readUsage());
     return;
