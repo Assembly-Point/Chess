@@ -11,7 +11,7 @@ export function buildResume({ queue, agents, now = Date.now(), staleMs = A.DEFAU
   for (const t of open) {
     const owner = t.owner ? ` (owner ${t.owner})` : "";
     const note = t.note ? ` Note: ${t.note}` : "";
-    lines.push(`- #${t.id} [${t.status}] ${t.title}${owner}.${note}`);
+    lines.push(`- #${t.id} [${t.status}] ${t.title.replace(/\.$/, "")}${owner}.${note}`);
   }
   lines.push("", "## Next steps");
   if (!open.length) lines.push("- Nothing to resume. Add the next task with `queue add`.");
