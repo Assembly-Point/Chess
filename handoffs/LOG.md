@@ -28,3 +28,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: no-camera card says play with the mouse now. Files: src/ui/inputCamera.ts, src/ui/inputCamera.test.ts, CHANGELOG.md
 - 2026-12-18 09:15 claude: overnight run start/end/status (run.mjs): report covers the whole window; README.md (fr) and README.en.md for tools/overnight; 78 self-tests
 - 2026-12-18 09:40 claude: workflows declare contents: read (ci.yml, deploy.yml); neither writes to GitHub; YAML validated
+2026-12-18 claude: phone Takeback, Resign and Draw stay off until the computer's game is live. Files: src/remote/client.ts, src/remote/client.test.ts

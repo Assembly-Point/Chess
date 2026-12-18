@@ -302,7 +302,10 @@ export function mountRemote(root: HTMLElement, deps: RemoteDeps = {}) {
     confidenceMeter.hidden = !online || fid === null;
     confidenceMeter.value = fid ?? 0;
     drawTurn(); drawNav(); drawBoard(); drawPromo(); drawPanel(); markTabs();
-    acts.hidden = watch || !!st?.calibration; watchBtn.classList.toggle("on", watch); watchBtn.setAttribute("aria-pressed", String(watch));
+    acts.hidden = watch || !!st?.calibration;
+    // Takeback, Resign and Draw need the computer's game: they stay off until a live state arrives.
+    for (const b of acts.querySelectorAll("button")) b.disabled = !online || !st;
+    watchBtn.classList.toggle("on", watch); watchBtn.setAttribute("aria-pressed", String(watch));
     conn.textContent = online ? (st ? `Live · ${latency} ms` : "Waiting") : "Offline, retrying…"; conn.classList.toggle("off", !online);
     if (st?.notice && `${st.notice.at}` !== lastNotice) { lastNotice = `${st.notice.at}`; if (sent) showNotice(st.notice.text, st.notice.ok); }
   }

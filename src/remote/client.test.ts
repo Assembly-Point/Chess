@@ -191,6 +191,11 @@ describe("phone page", () => {
     stop(); stop = mountRemote(host(), { fetchFn: f as never, base: "/", poll: 5, storage: store }).stop; await flush();
     expect(q(".rm-acts").hidden).toBe(true); expect(q('[aria-label="Watch only"]').getAttribute("aria-pressed")).toBe("true");
   });
+  it("keeps takeback, resign and draw off until the computer's game is live", async () => {
+    const f = vi.fn(() => Promise.reject(new Error("offline")));
+    start(f); await flush();
+    for (const label of ["Takeback", "Resign", "Draw"]) expect(q<HTMLButtonElement>(`[aria-label="${label}"]`).disabled).toBe(true);
+  });
   it("sends takeback, resign, and draw from the action row", async () => {
     const posts: unknown[] = [];
     const f = vi.fn((_u: string, init?: RequestInit) => { if (init?.method === "POST") posts.push(JSON.parse(String(init.body))); return json({ rev: 1, clients: 1, state: state() }); });
