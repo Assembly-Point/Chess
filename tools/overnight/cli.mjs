@@ -16,6 +16,8 @@
 //   orchestrator check [--max-min N] exit 1 when the orchestrator has not beaten recently
 //   check typecheck|test [files]  run a check, record timing, record failure signatures
 //   ci <file.json | ->            summarise gh api workflow runs (exit 1 if any failed)
+//   watch [--once] [--interval-s N] [--stale-min N]  alert on stalled agents, orphaned tasks, dead orchestrator
+//   propose                       proposals from recurring failures and slow checks (saved to .overnight/proposals.md)
 //   diag                          environment diagnostics
 //   selftest                      run the command center's own tests
 //   perf                          timing summary per command and check
@@ -25,7 +27,7 @@
 //
 // State lives in .overnight/ (gitignored). Set OVERNIGHT_DIR to point elsewhere, e.g. in tests.
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { appendFileSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stateDir, readJson, writeJsonAtomic } from "./store.mjs";
@@ -34,6 +36,8 @@ import * as A from "./agents.mjs";
 import * as M from "./metrics.mjs";
 import { runCheck, diagnose, vitestArgs } from "./checks.mjs";
 import { summarizeRuns, formatCi } from "./ci.mjs";
+import { scanOnce, watchLoop } from "./watch.mjs";
+import { proposeFrom, formatProposals } from "./proposals.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
@@ -222,6 +226,39 @@ function cmdCi([source]) {
   return formatCi(summary);
 }
 
+function cmdPropose() {
+  const text = formatProposals(proposeFrom(load("metrics.json", M.emptyMetrics())), Date.now());
+  writeFileSync(file("proposals.md"), `${text}\n`);
+  return `${text}\n(saved to .overnight/proposals.md)`;
+}
+
+// `watch --once` scans once and exits 1 on alerts (good for cron). Without --once it loops every --interval-s seconds.
+async function cmdWatch(args) {
+  const once = args.includes("--once");
+  const rest = args.filter((a) => a !== "--once");
+  const interval = flag(rest, "--interval-s", 60);
+  const staleMs = flag(rest, "--stale-min", 15) * 60 * 1000;
+  const load3 = () => ({
+    queue: load("queue.json", Q.emptyQueue()),
+    agents: load("agents.json", A.emptyAgents()),
+    orchestrator: load("orchestrator.json", {}),
+  });
+  const log = (alerts) => {
+    const stamp = new Date().toISOString();
+    appendFileSync(file("alerts.log"), alerts.map((a) => `${stamp} ${a.kind} ${a.message}`).join("\n") + "\n");
+    for (const a of alerts) console.log(`${stamp} ALERT ${a.message}`);
+  };
+  if (once) {
+    const alerts = scanOnce(load3(), { staleMs });
+    if (alerts.length) log(alerts);
+    process.exitCode = alerts.length ? 1 : 0;
+    return alerts.length ? `${alerts.length} alert(s).` : "Watch: nothing stalled.";
+  }
+  console.log(`Watching every ${interval} s. Ctrl+C to stop.`);
+  await watchLoop({ load: load3, save: log, intervalMs: interval * 1000, onAlerts: () => {}, scanOptions: { staleMs } });
+  return "";
+}
+
 function cmdPerf() {
   const rows = M.timingSummary(load("metrics.json", M.emptyMetrics()));
   if (!rows.length) return "No timings recorded yet.";
@@ -262,6 +299,8 @@ function cmdMemory([sub, ...rest]) {
 const commands = {
   status: cmdStatus,
   ci: cmdCi,
+  propose: cmdPropose,
+  watch: cmdWatch,
   queue: cmdQueue,
   agent: cmdAgent,
   orchestrator: cmdOrchestrator,
@@ -273,7 +312,7 @@ const commands = {
   memory: cmdMemory,
 };
 
-export function main(argv) {
+export async function main(argv) {
   const [name, ...args] = argv;
   if (!name || name === "help" || name === "--help") {
     out(readUsage());
@@ -282,7 +321,7 @@ export function main(argv) {
   const run = commands[name];
   if (!run) throw new Error(`Unknown command "${name}". Run with "help" for the list.`);
   const started = Date.now();
-  const text = run(args);
+  const text = await run(args);
   if (name !== "perf" && name !== "status") {
     const metrics = load("metrics.json", M.emptyMetrics());
     M.recordTiming(metrics, `cmd:${name}`, Date.now() - started);
@@ -297,7 +336,7 @@ function readUsage() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   try {
-    main(process.argv.slice(2));
+    await main(process.argv.slice(2));
   } catch (err) {
     console.error(err.message);
     process.exitCode = 1;

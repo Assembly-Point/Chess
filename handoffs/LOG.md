@@ -8,3 +8,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: brand page download button restores its label after a failure. Files: src/brandDownload.ts
 2026-12-18 claude: added scripts/smoke-pages.cjs (page load smoke test, phone + desktop). Files: scripts/smoke-pages.cjs, handoffs/OPEN.md
 - 2026-12-18 06:50 claude: `overnight ci <file|->` summarises gh API workflow runs (tools/overnight/ci.mjs); live CI fetch blocked by the repo path proxy
+- 2026-12-18 06:55 claude: overnight watch (alerts on stalled agents, orphaned tasks, dead orchestrator) and propose (improvement proposals from recurring failures and slow checks) (tools/overnight)
