@@ -203,6 +203,7 @@ describe("phone page", () => {
     expect(document.activeElement).toBe(input); // wraps from the last control to the first
     dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(document.querySelector(".rm-join-pop")).toBeNull(); // this session already has a code, so Escape closes
+    expect(document.activeElement).toBe(q<HTMLButtonElement>('[aria-label="Join another game"]')); // focus returns to the opener
   });
   it("keeps takeback, resign and draw off until the computer's game is live", async () => {
     const f = vi.fn(() => Promise.reject(new Error("offline")));

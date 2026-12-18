@@ -32,3 +32,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: join dialog: Tab stays inside, Escape closes once a code is known. Files: src/remote/client.ts, src/remote/client.test.ts
 - 2026-12-18 10:00 claude: final-report (tools/overnight/final-report.mjs) compares bundle, load and check numbers with the first recorded ones; check records a test summary; 83 self-tests
 - 2026-12-18 10:20 claude: CLI coverage for inefficiency, diag and selftest (recursion guard); resume punctuation; queue reconciled with product fixes; 87 self-tests
+2026-12-18 claude: closing the join dialog returns focus to Join another game. Files: src/remote/client.ts, src/remote/client.test.ts
