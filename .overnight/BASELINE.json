@@ -1,0 +1,9 @@
+{
+  "measured_at": "2026-12-18T06:35Z",
+  "typecheck": "pass (tsc --noEmit)",
+  "tests_ui_and_narrator": { "files": "6 narrator + ui", "passed": 379, "failed": 0 },
+  "tests_narrator_only": { "files": 6, "passed": 44, "failed": 0 },
+  "tests_full_suite": "not run (about 10 min, CI runs it on main)",
+  "build": "vite build ok, dist 12M, warning: GLTFLoader ineffective dynamic import (src/ui/panels.ts, src/hand/rig.ts)",
+  "lighthouse_or_load_time": "not measured"
+}
