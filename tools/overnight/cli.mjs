@@ -22,6 +22,7 @@
 //   resume                        continuation file: unfinished items, owners, next steps (.overnight/RESUME.md)
 //   run start | end | status      open and close the window the morning report covers
 //   report                        morning summary: commits, queue, failures, alerts, proposals (.overnight/morning-report.md)
+//   final-report                  latest bundle, load and check numbers vs the first recorded ones (.overnight/final-report.md)
 //   (check escalates to .overnight/escalations.md when the same check fails twice with the same error)
 //   (every command first rotates .overnight/*.log files over 1 MB, keeping three)
 //   diag                          environment diagnostics
@@ -51,6 +52,7 @@ import { buildResume } from "./resume.mjs";
 import { recordCheckResult, escalationFor, escalationLine } from "./escalation.mjs";
 import { rotateLogs } from "./rotate.mjs";
 import { buildReport } from "./report.mjs";
+import { finalReport } from "./final-report.mjs";
 import { startRun, endRun, reportWindow } from "./run.mjs";
 import { collectSizes, totals, appendHistory, formatSize } from "./perf-measure.mjs";
 
@@ -186,6 +188,8 @@ function cmdCheck([kind, ...files]) {
   const metrics = load("metrics.json", M.emptyMetrics());
   M.recordTiming(metrics, `check:${kind}`, result.ms);
   if (!result.ok) M.recordSignature(metrics, result.signature);
+  // Keeps each run's result so the final report can compare the first run with the latest.
+  metrics.checkRuns = [...(metrics.checkRuns ?? []), { kind, ok: result.ok, ms: result.ms, summary: result.summary ?? (result.ok && kind === "typecheck" ? "typecheck clean" : null), at: result.at }].slice(-40);
   const history = recordCheckResult(metrics.checkHistory ?? {}, kind, { ok: result.ok, signature: result.signature, at: result.at });
   metrics.checkHistory = history;
   save("metrics.json", metrics);
@@ -236,6 +240,13 @@ function cmdRun([sub]) {
     return prev.endedAt ? `Last run: ${new Date(prev.startedAt).toISOString()} to ${new Date(prev.endedAt).toISOString()}.` : `Run open since ${new Date(prev.startedAt).toISOString()}.`;
   }
   throw new Error("Usage: run start | run end | run status");
+}
+
+// Compares the latest bundle, load and check numbers with the first recorded ones (.overnight/final-report.md).
+function cmdFinalReport() {
+  const text = finalReport({ perf: load("perf.json", { size: [], loads: [] }), checkRuns: load("metrics.json", M.emptyMetrics()).checkRuns ?? [] });
+  writeFileSync(file("final-report.md"), text);
+  return `${text}(saved to .overnight/final-report.md)`;
 }
 
 function cmdResume() {
@@ -439,6 +450,7 @@ const commands = {
   propose: cmdPropose,
   resume: cmdResume,
   report: cmdReport,
+  "final-report": cmdFinalReport,
   run: cmdRun,
   watch: cmdWatch,
   queue: cmdQueue,

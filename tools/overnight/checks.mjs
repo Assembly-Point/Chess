@@ -10,6 +10,13 @@ export function failureSignature(output) {
   return (hit ?? lines.at(-1) ?? "unknown failure").replace(/\s+/g, " ").slice(0, 200);
 }
 
+// One line that states the result in the tool's own words, e.g. "Tests 379 passed (379)" from vitest.
+// Returns null when the output has no recognisable summary, so reports never invent a number.
+export function summarizeOutput(output) {
+  const tests = String(output).match(/^\s*Tests\s+(.+)$/m);
+  return tests ? `Tests ${tests[1].trim()}` : null;
+}
+
 // Runs one check command. `runner` is injectable so tests never spawn real builds.
 export function runCheck({ name, command, args, cwd, runner = spawnSync, now = Date.now() }) {
   const started = Date.now();
@@ -25,6 +32,7 @@ export function runCheck({ name, command, args, cwd, runner = spawnSync, now = D
     ms,
     at: now,
     signature: ok ? null : failureSignature(output),
+    summary: summarizeOutput(output),
     tail: output.trim().split(/\r?\n/).slice(-15).join("\n"),
   };
 }
