@@ -18,3 +18,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: analysis checks for the Stockfish files first and says how to install them, instead of a raw load error. Files: src/chess/analysis.ts, src/chess/stockfishFiles.ts, src/chess/analysis.test.ts
 2026-12-18 claude: phone webcam picker (simple-input-cam) fits its panel. Files: src/style.css, CHANGELOG.md
 2026-12-18 claude: review fixes: one cached Stockfish check, notices replace instead of dropping errors, network failures no longer read as missing engine, brand label read once. Files: src/chess/stockfishFiles.ts, src/chess/engine.ts, src/chess/analysis.ts, src/ui/errorSurface.ts, src/brandDownload.ts, tests
+- 2026-12-18 08:05 claude: overnight report (morning-report.md), run start; review of product changes since session start, four findings queued and in OPEN.md; 59 self-tests (tools/overnight, handoffs)
