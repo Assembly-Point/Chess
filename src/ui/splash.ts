@@ -55,7 +55,8 @@ export function showSplash(host: HTMLElement = document.body, fast = false): Pro
   el.innerHTML = `<div class="splash-mid">${winkingKnight()}<div class="splash-name">Chess XP</div></div><div class="splash-ver">${splashAge()}</div>`;
   host.append(el);
   let ctx: AudioContext | null = null;
-  try { if (typeof AudioContext !== "undefined") { ctx = new AudioContext(); void ctx.resume(); dink(ctx, fast ? 0.45 : 1.05); } } catch { ctx = null; }
+  // A closed audio context rejects resume(); the splash must never surface that as an error.
+  try { if (typeof AudioContext !== "undefined") { ctx = new AudioContext(); ctx.resume().catch(() => {}); dink(ctx, fast ? 0.45 : 1.05); } } catch { ctx = null; }
   return new Promise(resolve => {
     let done = false;
     const end = () => {
