@@ -26,3 +26,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: view-reader weights load from one shared file (app and netWorker both fetch it). Build: 8696.6 KB -> 5981 KB gzipped (-2715 KB). Files: src/vision/viewModel.ts, src/plugins/pipeline.test.ts
 2026-12-18 claude: active clock text is dark on green (contrast 2.4:1 to 7.4:1). Files: src/style.css
 - 2026-12-18 09:15 claude: overnight run start/end/status (run.mjs): report covers the whole window; README.md (fr) and README.en.md for tools/overnight; 78 self-tests
+- 2026-12-18 09:40 claude: workflows declare contents: read (ci.yml, deploy.yml); neither writes to GitHub; YAML validated
