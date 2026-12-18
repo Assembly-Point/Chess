@@ -2,8 +2,25 @@
 // Proposals are text for a person to accept; nothing here edits code or config.
 export const SLOW_MS = 60 * 1000;
 
-export function proposeFrom(metrics, { minRepeats = 2, slowMs = SLOW_MS } = {}) {
-  const proposals = [];
+// Failed queue tasks that share the same reason point at one root cause worth fixing once.
+function repeatedTaskFailures(queue, minRepeats) {
+  const groups = new Map();
+  for (const t of queue?.tasks ?? []) {
+    if (t.status !== "failed" || !t.note) continue;
+    const key = t.note.trim().toLowerCase().slice(0, 160);
+    groups.set(key, [...(groups.get(key) ?? []), t.id]);
+  }
+  return [...groups.entries()]
+    .filter(([, ids]) => ids.length >= minRepeats)
+    .map(([note, ids]) => ({
+      kind: "repeated-task-failure",
+      priority: ids.length >= 3 ? "high" : "medium",
+      text: `${ids.length} queued tasks failed for the same reason (#${ids.join(", #")}): "${note}". Fix the shared cause once.`,
+    }));
+}
+
+export function proposeFrom(metrics, { minRepeats = 2, slowMs = SLOW_MS, queue = null } = {}) {
+  const proposals = [...repeatedTaskFailures(queue, minRepeats)];
   const repeats = Object.entries(metrics.signatures ?? {})
     .filter(([, v]) => v.count >= minRepeats)
     .sort((a, b) => b[1].count - a[1].count);
