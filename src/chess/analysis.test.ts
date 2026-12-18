@@ -56,3 +56,14 @@ describe("isolated Stockfish analysis", () => {
     expect(silent.terminate).toHaveBeenCalledOnce();
   });
 });
+
+describe("missing Stockfish files", () => {
+  it("says how to install the engine instead of starting a worker that cannot load", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } })));
+    try {
+      await expect(analyzePosition(new Chess().fen(), { movetime_ms: 100 })).rejects.toThrow("npm run setup:stockfish");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

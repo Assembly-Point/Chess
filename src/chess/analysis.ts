@@ -1,5 +1,6 @@
 import { Chess } from "chess.js";
 import { analyzeViaYacht, depthForMovetime, getYachtBaseUrl, type PositionAnalysis } from "./yachtClient";
+import { STOCKFISH_MISSING, stockfishInstalled } from "./stockfishFiles";
 
 export type { PositionAnalysis };
 
@@ -29,6 +30,8 @@ export async function analyzePosition(fen: string, options: AnalysisOptions = {}
   const base: PositionAnalysis = { fen: game.fen(), engine: terminal ? "rules" : "Stockfish", turn: game.turn(), terminal, score: null, depth: null, best_move: null, principal_variation: [], elapsed_ms: 0 };
   if (options.signal?.aborted) throw new DOMException("Stopped", "AbortError");
   if (terminal) return base;
+  // Without the engine files, say so plainly instead of starting a worker that cannot load.
+  if (!options.worker && !(await stockfishInstalled())) throw new Error(STOCKFISH_MISSING);
   const movetime = Math.min(5000, Math.max(100, Math.round(Number(options.movetime_ms) || 1000)));
   return new Promise((resolve, reject) => {
     let worker: Worker | undefined, stage: "uci" | "ready" | "search" = "uci", finished = false;
