@@ -209,7 +209,7 @@ function cmdReport() {
     metrics: load("metrics.json", M.emptyMetrics()),
     ci: existsSync(file("ci.json")) ? load("ci.json", null) : null,
     alertLines: existsSync(file("alerts.log")) ? readFileSync(file("alerts.log"), "utf8").split("\n").filter(Boolean) : [],
-    proposals: proposeFrom(load("metrics.json", M.emptyMetrics())),
+    proposals: proposeFrom(load("metrics.json", M.emptyMetrics()), { queue: load("queue.json", Q.emptyQueue()) }),
   });
   writeFileSync(file("morning-report.md"), text);
   return `${text}(saved to .overnight/morning-report.md)`;
@@ -292,7 +292,7 @@ function cmdCi([source]) {
 }
 
 function cmdPropose() {
-  const text = formatProposals(proposeFrom(load("metrics.json", M.emptyMetrics())), Date.now());
+  const text = formatProposals(proposeFrom(load("metrics.json", M.emptyMetrics()), { queue: load("queue.json", Q.emptyQueue()) }), Date.now());
   writeFileSync(file("proposals.md"), `${text}\n`);
   return `${text}\n(saved to .overnight/proposals.md)`;
 }
