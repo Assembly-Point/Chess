@@ -2,6 +2,7 @@
 // Overnight command center. Run from the repo root with `npm run overnight -- <command>`.
 //
 //   status                        queue counts, stalled agents, orchestrator liveness, recurring failures
+//   dash                          one-screen dashboard: queue, agents, orchestrator, CI, recent alerts
 //   queue add <title>             add a task
 //   queue list [status]           list tasks (optionally only queued|running|done|failed)
 //   queue next <agent>            claim the oldest queued task for an agent
@@ -27,7 +28,8 @@
 //
 // State lives in .overnight/ (gitignored). Set OVERNIGHT_DIR to point elsewhere, e.g. in tests.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { renderDashboard } from "./dash.mjs";
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { stateDir, readJson, writeJsonAtomic } from "./store.mjs";
@@ -189,6 +191,18 @@ function cmdSelftest() {
   return `${res.stdout ?? ""}${res.stderr ?? ""}`.trim();
 }
 
+function cmdDash() {
+  const alertLines = existsSync(file("alerts.log")) ? readFileSync(file("alerts.log"), "utf8").split("\n").filter(Boolean) : [];
+  return renderDashboard({
+    queue: load("queue.json", Q.emptyQueue()),
+    agents: load("agents.json", A.emptyAgents()),
+    orchestrator: load("orchestrator.json", {}),
+    metrics: load("metrics.json", M.emptyMetrics()),
+    ci: existsSync(file("ci.json")) ? load("ci.json", null) : null,
+    alertLines,
+  });
+}
+
 function cmdStatus() {
   const now = Date.now();
   const queue = load("queue.json", Q.emptyQueue());
@@ -219,6 +233,7 @@ function cmdCi([source]) {
     throw new Error("CI input is not JSON. Check the gh api call and its auth.");
   }
   const summary = summarizeRuns(json);
+  save("ci.json", { ...summary, total: summary.total, fetchedAt: Date.now() });
   const metrics = load("metrics.json", M.emptyMetrics());
   if (summary.failing.length) M.recordSignature(metrics, `ci:${summary.failing[0].name} ${summary.failing[0].conclusion}`);
   save("metrics.json", metrics);
@@ -298,6 +313,7 @@ function cmdMemory([sub, ...rest]) {
 
 const commands = {
   status: cmdStatus,
+  dash: cmdDash,
   ci: cmdCi,
   propose: cmdPropose,
   watch: cmdWatch,
