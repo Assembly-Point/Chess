@@ -17,3 +17,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: splash audio resume() rejection is caught; first-load error traced to the missing Stockfish file (npm run setup:stockfish). Files: src/ui/splash.ts
 2026-12-18 claude: analysis checks for the Stockfish files first and says how to install them, instead of a raw load error. Files: src/chess/analysis.ts, src/chess/stockfishFiles.ts, src/chess/analysis.test.ts
 2026-12-18 claude: phone webcam picker (simple-input-cam) fits its panel. Files: src/style.css, CHANGELOG.md
+- 2026-12-18 08:05 claude: overnight report (morning-report.md), run start; review of product changes since session start, four findings queued and in OPEN.md; 59 self-tests (tools/overnight, handoffs)

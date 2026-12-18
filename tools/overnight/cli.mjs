@@ -20,6 +20,8 @@
 //   watch [--once] [--interval-s N] [--stale-min N]  alert on stalled agents, orphaned tasks, dead orchestrator
 //   propose                       proposals from recurring failures and slow checks (saved to .overnight/proposals.md)
 //   resume                        continuation file: unfinished items, owners, next steps (.overnight/RESUME.md)
+//   run start                     mark the start of the night (the report counts commits from here)
+//   report                        morning summary: commits, queue, failures, alerts, proposals (.overnight/morning-report.md)
 //   (check escalates to .overnight/escalations.md when the same check fails twice with the same error)
 //   (every command first rotates .overnight/*.log files over 1 MB, keeping three)
 //   diag                          environment diagnostics
@@ -46,6 +48,7 @@ import { proposeFrom, formatProposals } from "./proposals.mjs";
 import { buildResume } from "./resume.mjs";
 import { recordCheckResult, escalationFor, escalationLine } from "./escalation.mjs";
 import { rotateLogs } from "./rotate.mjs";
+import { buildReport } from "./report.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const root = resolve(process.env.OVERNIGHT_ROOT || join(here, "..", ".."));
@@ -192,6 +195,32 @@ function cmdCheck([kind, ...files]) {
 }
 
 // Continuation file for the next session: unfinished queue items, owners and next steps.
+// Morning summary. The window starts at .overnight/run.json (written by `run start`) or 12 hours ago.
+// Written as morning-report.md: OVERNIGHT_REPORT.md in this folder belongs to the overnight product loop.
+function cmdReport() {
+  const run = load("run.json", null);
+  const startedAt = run?.startedAt ?? Date.now() - 12 * 60 * 60 * 1000;
+  const git = spawnSync("git", ["log", `--since=@${Math.floor(startedAt / 1000)}`, "--format=%h %s", "--no-merges"], { cwd: root, encoding: "utf8" });
+  const commits = git.status === 0 ? git.stdout.split("\n").filter(Boolean) : [];
+  const text = buildReport({
+    startedAt,
+    commits,
+    queue: load("queue.json", Q.emptyQueue()),
+    metrics: load("metrics.json", M.emptyMetrics()),
+    ci: existsSync(file("ci.json")) ? load("ci.json", null) : null,
+    alertLines: existsSync(file("alerts.log")) ? readFileSync(file("alerts.log"), "utf8").split("\n").filter(Boolean) : [],
+    proposals: proposeFrom(load("metrics.json", M.emptyMetrics())),
+  });
+  writeFileSync(file("morning-report.md"), text);
+  return `${text}(saved to .overnight/morning-report.md)`;
+}
+
+function cmdRun([sub]) {
+  if (sub !== "start") throw new Error("Usage: run start");
+  save("run.json", { startedAt: Date.now(), head: spawnSync("git", ["rev-parse", "--short", "HEAD"], { cwd: root, encoding: "utf8" }).stdout.trim() });
+  return "Run started. The morning report counts commits from now.";
+}
+
 function cmdResume() {
   const text = buildResume({ queue: load("queue.json", Q.emptyQueue()), agents: load("agents.json", A.emptyAgents()) });
   writeFileSync(file("RESUME.md"), text);
@@ -338,6 +367,8 @@ const commands = {
   ci: cmdCi,
   propose: cmdPropose,
   resume: cmdResume,
+  report: cmdReport,
+  run: cmdRun,
   watch: cmdWatch,
   queue: cmdQueue,
   agent: cmdAgent,
