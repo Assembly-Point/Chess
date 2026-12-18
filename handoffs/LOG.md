@@ -20,3 +20,4 @@ Fixes too small for a handoff file. One line each, newest at the bottom: `YYYY-M
 2026-12-18 claude: review fixes: one cached Stockfish check, notices replace instead of dropping errors, network failures no longer read as missing engine, brand label read once. Files: src/chess/stockfishFiles.ts, src/chess/engine.ts, src/chess/analysis.ts, src/ui/errorSurface.ts, src/brandDownload.ts, tests
 - 2026-12-18 08:05 claude: overnight report (morning-report.md), run start; review of product changes since session start, four findings queued and in OPEN.md; 59 self-tests (tools/overnight, handoffs)
 - 2026-12-18 08:30 claude: propose also groups failed queue tasks that share a reason (tools/overnight/proposals.mjs); 63 self-tests
+2026-12-18 claude: phone 3D view default camera backs off so the whole table and score panel fit. Files: src/world/view.ts, src/world/fov.ts, CHANGELOG.md
