@@ -23,6 +23,9 @@ Make the landing of every app with Google sign-in much nicer: the logo, and a ba
 ## Changelog line
 The sign-in page shows the Chess Experience logo over a soft, blurred view of the app.
 
+## Follow-up: favicon
+- /favicon.ico is behind the gate, so the page inlines the knight SVG as a data: favicon (checked it decodes in Chromium).
+
 ## Retro
 - **Duration:** about 25 minutes, shared with the Cards change.
 - **Verified how:** `tsc --noEmit`, `vitest run` (1495 passed), one Playwright render at 390x844 and 1440x900.

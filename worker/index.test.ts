@@ -49,6 +49,7 @@ describe("worker", () => {
     // The page shows the app name and logo over a blurred backdrop, and loads Google's own sign-in button.
     const pageHtml = await page.text();
     expect(pageHtml).toContain("<h1>Chess Experience</h1>");
+    expect(pageHtml).toContain('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,');
     expect(pageHtml).toContain("background-image:url('data:image/webp;base64,");
     expect(pageHtml).toContain("https://accounts.google.com/gsi/client");
     expect(await (await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), env)).text()).toBe("asset");

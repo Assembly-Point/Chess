@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-19
+- The sign-in tab shows the Chess Experience icon.
+  fr: L'onglet de connexion affiche l'icône de Chess Experience.
 - The sign-in page shows the Chess Experience logo over a soft, blurred view of the app.
   fr: La page de connexion affiche le logo de Chess Experience sur une vue floutée de l'application.
 

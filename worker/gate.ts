@@ -211,6 +211,10 @@ function signInPage(opts: GateOptions, method: string): Response {
     ? ` style="--accent-shadow:${escapeHtml(opts.accentShadow)}"`
     : '';
   const logo = opts.logo ? `<div class="logo"${accentStyle}>${opts.logo}</div>` : '';
+  // The favicon is the same logo, inlined: /favicon.ico sits behind the gate, so a signed-out tab would show none.
+  const favicon = opts.logo
+    ? `<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(opts.logo)}">`
+    : '';
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -218,6 +222,7 @@ function signInPage(opts: GateOptions, method: string): Response {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#05060d">
+${favicon}
 <title>${app} · Sign in</title>
 <style>${SIGN_IN_CSS}</style>
 </head>
