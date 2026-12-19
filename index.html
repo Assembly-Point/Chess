@@ -22,6 +22,21 @@
   <link rel="icon" type="image/svg+xml" href="/knight.svg" />
   <!-- iOS "Add to Home Screen" ignores the SVG favicon and draws a letter tile instead; it needs this opaque 180x180 PNG (full-bleed, iOS rounds the corners). Same knight artwork as knight.svg. -->
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="canonical" href="https://alderoberge.com/chess/" />
+  <!-- Structured data for search engines and AI assistants that read the HTML without running scripts. -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Chess Experience",
+      "alternateName": "Chess XP",
+      "url": "https://alderoberge.com/chess/",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "inLanguage": ["en", "fr"],
+      "description": "Play on a real board. Webcams read your game and the room plays along with voices, weather and light."
+    }
+  </script>
   <meta name="apple-mobile-web-app-title" content="Chess" />
   <!-- Name and icons for installed/home-screen use (Android, desktop). iOS reads the apple-* tags above. -->
   <link rel="manifest" href="/manifest.webmanifest" />
@@ -40,7 +55,23 @@
   </style>
 </head>
 <body>
-  <div id="app"><div id="boot" role="status" aria-label="Loading Chess XP"><img src="/apple-touch-icon.png" alt="" width="112" height="112" /><span>Chess XP</span><i></i></div></div>
+  <!-- Readable summary for crawlers and AI assistants that do not run scripts. Hidden so it never shows; the app
+       replaces #app's contents on start. Keep it in step with public/llms.txt. -->
+  <div id="app"><main hidden>
+    <h1>Chess Experience</h1>
+    <p>Play on a real board. Webcams read your game, and the room plays along with voices, weather and light. Available with commentary in French or English.</p>
+    <h2>How it works</h2>
+    <ul>
+      <li>You play with ordinary pieces on a real board. No special sensors and no app to tap.</li>
+      <li>A webcam reads the board. Every move is checked against the rules, so it never invents a move you did not play.</li>
+      <li>Two commentators talk about the game in French or English, reacting to captures, checks and blunders. Stockfish suggests ideas.</li>
+      <li>Rain, snow and thunder, a winter forest or a fire watchtower, lights and projectors follow the game.</li>
+      <li>A phone can join with a short code to watch the board, see the cameras, scroll the moves, or play.</li>
+    </ul>
+    <h2>Privacy and limits</h2>
+    <p>API keys for the voices and commentary stay on the server, not in the browser. Camera pictures are sent to a phone only while it is watching. The app is open source under the MIT licence.</p>
+    <p><a href="/chess/llms.txt">llms.txt</a> · <a href="https://github.com/AldeRoberge/Chess">Source code</a></p>
+  </main><div id="boot" role="status" aria-label="Loading Chess XP"><img src="/apple-touch-icon.png" alt="" width="112" height="112" /><span>Chess XP</span><i></i></div></div>
   <script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.insertAdjacentHTML("beforeend",'<p>Still loading. Check your connection, or <a href="" style="color:inherit">reload</a>.</p>')},15000)</script>
   <script type="module" src="/src/main.ts"></script>
 </body>

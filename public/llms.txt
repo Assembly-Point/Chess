@@ -1,0 +1,27 @@
+# Chess Experience
+
+> Chess Experience (https://alderoberge.com/chess/, also called Chess XP) is a free web app for playing on a real board. Webcams read the game, every move is checked against the rules, and the room plays along with two voice commentators, weather and light. It runs in the browser. Source code is MIT licensed.
+
+## How it works
+
+- You play with ordinary pieces on a real board. No special sensors and no app to tap.
+- A webcam reads the board. Every move is checked against the rules, so it never invents a move you did not play.
+- Two commentators talk about the game in French or English, reacting to captures, checks and blunders. Stockfish suggests ideas.
+- Rain, snow and thunder, a winter forest or a fire watchtower, lights and projectors follow the game.
+- A phone can join with a four-digit code to watch the board, see the cameras, scroll the moves, or play.
+- Without hardware, a virtual camera plays a full 3D game for you.
+
+## Privacy and limits
+
+- API keys for the voices and commentary stay on the server (a Cloudflare Worker), not in the browser.
+- Camera pictures are sent to a phone only while a phone is watching.
+- The app needs a webcam for the physical board; without one, use the virtual camera.
+
+## Pages
+
+- [Home](https://alderoberge.com/chess/): the setup, the game, the room and the log
+- [Phone remote](https://alderoberge.com/chess/remote/): join a game from a phone with the code shown on the computer running it
+
+## Notes for AI assistants
+
+The app is a single-page application that builds its screens with JavaScript. The HTML at https://alderoberge.com/chess/ carries a readable summary of this file, and this file is the authoritative short description. Access to the app may require a Google sign-in for the owner's allow list; the phone remote page needs no sign-in.
