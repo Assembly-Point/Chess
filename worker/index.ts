@@ -4,6 +4,7 @@
 
 import { handleRemote, type BridgeNamespace } from "./bridge";
 import { gate, type GateEnv } from "./gate";
+import { GATE_ACCENT_SHADOW, GATE_BACKDROP, GATE_LOGO } from "./gateBrand";
 
 interface KV { get(k: string): Promise<string | null>; put(k: string, v: string, o?: { expirationTtl?: number }): Promise<void>; delete(k: string): Promise<void> }
 export interface Env extends GateEnv {
@@ -155,7 +156,14 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // Everything needs a signed-in, allow-listed Google account, except the phone bridge, which has its own join code.
-    const gated = await gate(req, env, { base: "/chess", app: "Chess Experience", open: (p) => p.startsWith("/chess/remote/") || p === "/chess/api/health" });
+    const gated = await gate(req, env, {
+      base: "/chess",
+      app: "Chess Experience",
+      open: (p) => p.startsWith("/chess/remote/") || p === "/chess/api/health",
+      logo: GATE_LOGO,
+      backdrop: GATE_BACKDROP,
+      accentShadow: GATE_ACCENT_SHADOW,
+    });
     if (gated) return gated;
     const remote = await handleRemote(req, env, url);
     if (remote) return remote;

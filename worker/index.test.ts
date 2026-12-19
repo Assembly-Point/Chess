@@ -45,7 +45,12 @@ describe("worker", () => {
     const { env } = mk();
     expect((await worker.fetch(new Request("https://alderoberge.com/chess/"), env)).status).toBe(401);
     const page = await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { accept: "text/html" } }), env);
-    expect(page.status).toBe(401); expect(await page.text()).toContain("Sign in with Google");
+    expect(page.status).toBe(401);
+    // The page shows the app name and logo over a blurred backdrop, and loads Google's own sign-in button.
+    const pageHtml = await page.text();
+    expect(pageHtml).toContain("<h1>Chess Experience</h1>");
+    expect(pageHtml).toContain("background-image:url('data:image/webp;base64,");
+    expect(pageHtml).toContain("https://accounts.google.com/gsi/client");
     expect(await (await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), env)).text()).toBe("asset");
     expect((await call(env, "openai/models", {}, "https://alderoberge.com", false)).status).toBe(401); // a spoofed Origin alone is no longer enough
     expect((await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), { ...env, ALLOWED_EMAILS: "other@example.test" })).status).toBe(401);

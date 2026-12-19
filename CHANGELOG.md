@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+- The sign-in page shows the Chess Experience logo over a soft, blurred view of the app.
+  fr: La page de connexion affiche le logo de Chess Experience sur une vue floutée de l'application.
+
 ## 2026-12-18
 - The Game tab has keyboard shortcuts: U or Z undoes a move, R resets, S skips the move animation, C and D copy or download the PGN, F copies the FEN, M mutes the narrator, + and - change its volume, and ? lists them.
   fr: L'onglet Partie a des raccourcis clavier : U ou Z annule un coup, R recommence, S passe l'animation du coup, C et D copient ou téléchargent le PGN, F copie le FEN, M coupe le narrateur, + et - règlent son volume, et ? affiche la liste.
