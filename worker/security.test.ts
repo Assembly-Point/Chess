@@ -34,7 +34,7 @@ describe("CORS", () => {
 describe("security headers", () => {
   it("are on the sign-in page, JSON errors and served assets", async () => {
     const responses = [
-      await get("/chess/", { accept: "text/html" }),
+      await get("/chess/settings", { accept: "text/html" }),
       await get("/chess/api/openai/models"),
       await get("/chess/api/health"),
       await get("/chess/remote/api/state?code=no"),
@@ -74,7 +74,7 @@ describe("Google sign-in", () => {
     const cookie = res.headers.get("set-cookie") ?? "";
     expect(cookie).toMatch(/^ap_gate=.+; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=\d+$/);
     // The cookie it issued opens the app.
-    const page = await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: cookie.split(";")[0] } }), env());
+    const page = await worker.fetch(new Request("https://alderoberge.com/chess/settings", { headers: { cookie: cookie.split(";")[0] } }), env());
     expect(page.status).toBe(200);
   });
 
@@ -96,10 +96,10 @@ describe("Google sign-in", () => {
     expect((await login(env({ SESSION_SECRET: "short" }), { credential: "token" })).status).toBe(503);
     const e = env();
     const cookie = `ap_gate=${await signSession(e, { sub: "1", email: "me@example.test", name: "Me" })}`;
-    expect((await get("/chess/", { cookie }, e)).status).toBe(200);
-    expect((await get("/chess/", { cookie: cookie.slice(0, -2) + "xx" }, e)).status).toBe(401);
+    expect((await get("/chess/settings", { cookie }, e)).status).toBe(200);
+    expect((await get("/chess/settings", { cookie: cookie.slice(0, -2) + "xx" }, e)).status).toBe(401);
     const old = `ap_gate=${await signSession(e, { sub: "1", email: "me@example.test", name: "Me" }, Date.now() - 15 * 24 * 3600 * 1000)}`;
-    expect((await get("/chess/", { cookie: old }, e)).status).toBe(401);
-    expect((await get("/chess/", { cookie }, env({ ALLOWED_EMAILS: "someone-else@example.test" }))).status).toBe(401);
+    expect((await get("/chess/settings", { cookie: old }, e)).status).toBe(401);
+    expect((await get("/chess/settings", { cookie }, env({ ALLOWED_EMAILS: "someone-else@example.test" }))).status).toBe(401);
   });
 });
