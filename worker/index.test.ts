@@ -41,10 +41,10 @@ describe("worker", () => {
     expect(await res.json()).toMatchObject({ status: "ok", service: "chess-experience", version: "0.1.42", dependencies: { openai: true, elevenlabs: false, bridge: false } });
   });
 
-  it("serves assets outside /chess/api/", async () => {
+  it("serves public pages without sign-in and keeps settings behind it", async () => {
     const { env } = mk();
-    expect((await worker.fetch(new Request("https://alderoberge.com/chess/"), env)).status).toBe(401);
-    const page = await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { accept: "text/html" } }), env);
+    expect((await worker.fetch(new Request("https://alderoberge.com/chess/settings/"), env)).status).toBe(401);
+    const page = await worker.fetch(new Request("https://alderoberge.com/chess/settings/", { headers: { accept: "text/html" } }), env);
     expect(page.status).toBe(401);
     // The page shows the app name and logo over a blurred backdrop, and loads Google's own sign-in button.
     const pageHtml = await page.text();
@@ -54,7 +54,7 @@ describe("worker", () => {
     expect(pageHtml).toContain("https://accounts.google.com/gsi/client");
     expect(await (await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), env)).text()).toBe("asset");
     expect((await call(env, "openai/models", {}, "https://alderoberge.com", false)).status).toBe(401); // a spoofed Origin alone is no longer enough
-    expect((await worker.fetch(new Request("https://alderoberge.com/chess/", { headers: { cookie: await session(env) } }), { ...env, ALLOWED_EMAILS: "other@example.test" })).status).toBe(401);
+    expect((await worker.fetch(new Request("https://alderoberge.com/chess/settings/", { headers: { cookie: await session(env) } }), { ...env, ALLOWED_EMAILS: "other@example.test" })).status).toBe(401);
   });
 
   it("status reports presence only, never the key", async () => {
