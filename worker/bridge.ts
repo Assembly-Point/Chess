@@ -200,6 +200,18 @@ const requestCounts = new Map<string, number>();
 let requestMinute = -1;
 let unavailableUntil = 0;
 
+// Wrong join codes per IP and minute: a 6-digit code must not be guessable by polling, so guesses are capped far below the poll rate.
+const WRONG_CODES_PER_MIN = 20;
+const wrongCodes = new Map<string, number>();
+let wrongMinute = -1;
+function wrongCount(ip: string, minute: number, add = 0): number {
+  if (minute !== wrongMinute) { wrongCodes.clear(); wrongMinute = minute; }
+  if (add && !wrongCodes.has(ip) && wrongCodes.size >= 10000) return WRONG_CODES_PER_MIN + 1;
+  const n = (wrongCodes.get(ip) ?? 0) + add;
+  if (add) wrongCodes.set(ip, n);
+  return n;
+}
+
 async function roomFetch(env: BridgeEnv, code: string, req: Request): Promise<Response> {
   if (Date.now() < unavailableUntil) return json({ error: "Cloudflare phone relay quota is exhausted. Try again after the quota resets." }, 503);
   try { return await env.BRIDGE!.get(env.BRIDGE!.idFromName(code)).fetch(req); }
@@ -242,5 +254,8 @@ export async function handleRemote(req: Request, env: BridgeEnv, url: URL): Prom
     }
     return json({ error: "Could not allocate a phone room. Try again." }, 503);
   }
-  return roomFetch(env, code, req);
+  if (wrongCount(ip, minute) >= WRONG_CODES_PER_MIN) return json({ error: "too many wrong join codes: wait a minute" }, 429);
+  const res = await roomFetch(env, code, req);
+  if (res.status === 401) wrongCount(ip, minute, 1);
+  return res;
 }

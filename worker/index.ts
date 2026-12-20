@@ -56,10 +56,29 @@ function originOk(req: Request, env: Env): boolean {
   if (!src) return false;
   try { return allowedHost(env).includes(new URL(src).hostname.toLowerCase()); } catch { return false; }
 }
-const cors = (req: Request): Record<string, string> => {
+// CORS is echoed only for an Origin on the allow-list (ALLOWED_ORIGINS): never `*`, never an arbitrary caller's Origin.
+const cors = (req: Request, env: Env): Record<string, string> => {
   const o = req.headers.get("Origin");
-  return o ? { "Access-Control-Allow-Origin": o, Vary: "Origin", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" } : {};
+  const listed = (() => { try { return !!o && allowedHost(env).includes(new URL(o).hostname.toLowerCase()); } catch { return false; } })();
+  return o && listed ? { "Access-Control-Allow-Origin": o, Vary: "Origin", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" } : { Vary: "Origin" };
 };
+
+/** Headers every response carries. The CSP here is the part that cannot break the app (the full script policy is not enforced). */
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=()",
+};
+export function withSecurityHeaders(res: Response): Response {
+  // A 101 WebSocket upgrade carries a socket that cannot be cloned into a new Response.
+  if (res.status === 101) return res;
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (!h.has(k)) h.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
 
 // Local fallback is for tests/development; production uses the atomic LIMITS object.
 const localCounts = new WeakMap<KV, Map<string, { n: number; until: number }>>();
@@ -109,7 +128,7 @@ function clampBody(vendor: Vendor, path: string, raw: string): string | null {
 }
 
 async function proxy(req: Request, env: Env, vendor: Vendor, path: string): Promise<Response> {
-  const c = cors(req);
+  const c = cors(req, env);
   const v = VENDORS[vendor];
   if (!v.allow.some((r) => r.test(path))) return json({ error: "path not allowed" }, 404, c);
   if (!originOk(req, env)) return json({ error: "origin not allowed" }, 403);
@@ -144,7 +163,7 @@ async function proxy(req: Request, env: Env, vendor: Vendor, path: string): Prom
     body,
   });
   const h = new Headers(up.headers);
-  for (const k of ["set-cookie", "openai-organization", "openai-project"]) h.delete(k);
+  for (const k of ["set-cookie", "openai-organization", "openai-project", "access-control-allow-origin", "access-control-allow-credentials"]) h.delete(k);
   for (const [k, val] of Object.entries(c)) h.set(k, val);
   return new Response(up.body, { status: up.status, headers: h });
 }
@@ -152,8 +171,7 @@ async function proxy(req: Request, env: Env, vendor: Vendor, path: string): Prom
 export { GameBridge } from "./bridge";
 export { ProxyLimits } from "./limits";
 
-export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+async function handle(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     // Everything needs a signed-in, allow-listed Google account, except the phone bridge, which has its own join code.
     const gated = await gate(req, env, {
@@ -177,7 +195,7 @@ export default {
       return res;
     }
     const route = url.pathname.slice(PREFIX.length);
-    const c = cors(req);
+    const c = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { status: originOk(req, env) ? 204 : 403, headers: c });
 
     // Public liveness probe for dashboards and keepalives: what is running and which dependencies are configured (booleans only).
@@ -208,5 +226,8 @@ export default {
     const m = /^(openai|elevenlabs)\/(.+)$/.exec(route);
     if (m) return proxy(req, env, m[1] as Vendor, m[2]);
     return json({ error: "not found" }, 404, c);
-  },
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> { return withSecurityHeaders(await handle(req, env)); },
 };

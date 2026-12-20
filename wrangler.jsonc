@@ -3,6 +3,8 @@
   "name": "chess-experience",
   "compatibility_date": "2026-10-18",
   "workers_dev": false,
+  // Workers Logs: request status and errors stay searchable in the Cloudflare dashboard (see SECURITY.md, Recovery).
+  "observability": { "enabled": true },
   // Keyed proxy to OpenAI / ElevenLabs under /chess/api/* (keys stay in KV, never in the browser).
   "main": "worker/index.ts",
   // One-time: `npx wrangler kv namespace create KEYS`, paste the id below, then `npx wrangler secret put ADMIN_PASSPHRASE`.

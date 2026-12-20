@@ -19,4 +19,4 @@ Delete a line when it is done. Ideas outside a task's scope go here too, with th
 - 2026-12-18 claude: narrator notice screenshot still needs a live voice failure (provider error on a real ElevenLabs or VoiceStudio line).
 - 2026-12-18 claude: DONE c3eaa04: Performance is hidden from the phone More menu unless `?developer=1` was opened once (pref `developer`).
 
-- 2026-12-18 claude: the larger notification text (a93792f on claude/notification-text-size-oygwxy) was not carried over: it conflicts with main mobile CSS. Re-apply by hand if wanted.
+- 2026-12-18 claude: the larger notification text (a93792f on claude/notification-text-size-oygwxy) was not carried over: it conflicts with main mobile CSS. Re-apply by hand if wanted.- 2026-12-19 claude: enforce a full script CSP in worker/index.ts SECURITY_HEADERS (script-src, connect-src for Google Analytics, MediaPipe, Stockfish, Tesseract hosts). Needs a browser smoke run first: node scripts/smoke-pages.cjs with the candidate header.
