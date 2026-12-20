@@ -39,6 +39,10 @@ const MAX_BODY = 4_000_000; // base64 board photos are a few hundred KB
 const MAX_TOKENS = 4000;
 const MAX_TTS_CHARS = 1500;
 const PREFIX = "/chess/api/";
+// The app's pages and assets are public so visits can be counted (Google Analytics, assemblypoint.ca/visitors). The proxy to
+// OpenAI/ElevenLabs (/chess/api/), the settings, status and tools pages, and the sign-in endpoints stay behind the Google sign-in.
+const PRIVATE_PAGE = /^\/chess\/(api|settings|status|tools|_gate)(\/|$)/;
+export const isPublicPage = (p: string): boolean => p.startsWith("/chess/") && !PRIVATE_PAGE.test(p);
 
 const json = (o: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
@@ -155,11 +159,11 @@ export { ProxyLimits } from "./limits";
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
-    // Everything needs a signed-in, allow-listed Google account, except the phone bridge, which has its own join code.
+    // The API needs a signed-in, allow-listed Google account, except the phone bridge (its own join code) and the public pages.
     const gated = await gate(req, env, {
       base: "/chess",
       app: "Chess Experience",
-      open: (p) => p.startsWith("/chess/remote/") || p === "/chess/api/health",
+      open: (p) => p.startsWith("/chess/remote/") || p === "/chess/api/health" || isPublicPage(p),
       logo: GATE_LOGO,
       backdrop: GATE_BACKDROP,
       accentShadow: GATE_ACCENT_SHADOW,

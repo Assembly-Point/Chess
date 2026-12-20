@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-19
+- The chess pages are open to everyone without signing in; the AI features, settings and status still need a Google sign-in.
+  fr: Les pages d'échecs sont ouvertes à tous sans connexion; les fonctions d'IA, les réglages et l'état demandent toujours une connexion Google.
 - Visits are counted with Google Analytics.
   fr: Les visites sont comptées avec Google Analytics.
 - The sign-in tab shows the Chess Experience icon.
