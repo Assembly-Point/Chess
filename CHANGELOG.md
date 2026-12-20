@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-19
+- Visits are counted with Google Analytics.
+  fr: Les visites sont comptées avec Google Analytics.
 - The sign-in tab shows the Chess Experience icon.
   fr: L'onglet de connexion affiche l'icône de Chess Experience.
 - The sign-in page shows the Chess Experience logo over a soft, blurred view of the app.
