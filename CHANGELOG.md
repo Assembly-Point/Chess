@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+- The link preview image now has a text description for screen readers.
+  fr: L'image d'aperçu du lien a maintenant une description textuelle pour les lecteurs d'écran.
+
 ## 2026-12-19
 - The chess pages are open to everyone without signing in; the AI features, settings and status still need a Google sign-in.
   fr: Les pages d'échecs sont ouvertes à tous sans connexion; les fonctions d'IA, les réglages et l'état demandent toujours une connexion Google.
