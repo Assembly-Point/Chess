@@ -24,6 +24,7 @@ const directives: Record<string, string[]> = {
     "https://assemblypoint.ca/js/analytics.js",
     "https://www.googletagmanager.com",
     "https://accounts.google.com/gsi/client",
+    "https://static.cloudflareinsights.com", // Cloudflare Web Analytics, injected into pages at the edge
   ],
   "worker-src": ["'self'", "blob:"], // Tesseract starts its worker from a blob
   "style-src": ["'self'", "'unsafe-inline'", "https://accounts.google.com/gsi/style"],
