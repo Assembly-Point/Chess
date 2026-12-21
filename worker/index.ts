@@ -3,6 +3,7 @@
 // Everything needs a Google sign-in (gate.ts) except /chess/remote/, which has its own join code. Outside /chess/api/ it falls through to the static assets.
 
 import { handleRemote, type BridgeNamespace } from "./bridge";
+import { CSP } from "./csp";
 import { gate, type GateEnv } from "./gate";
 import { GATE_ACCENT_SHADOW, GATE_BACKDROP, GATE_LOGO } from "./gateBrand";
 
@@ -67,11 +68,11 @@ const cors = (req: Request, env: Env): Record<string, string> => {
   return o && listed ? { "Access-Control-Allow-Origin": o, Vary: "Origin", "Access-Control-Allow-Headers": "Content-Type, Authorization", "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS" } : { Vary: "Origin" };
 };
 
-/** Headers every response carries. The CSP here is the part that cannot break the app (the full script policy is not enforced). */
+/** Headers every response carries. */
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+  "Content-Security-Policy": CSP,
   "X-Frame-Options": "SAMEORIGIN",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=()",

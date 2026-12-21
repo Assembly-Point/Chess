@@ -23,6 +23,10 @@ You can expect an acknowledgement within a few days. We will keep you informed w
 - Chess runs in the browser and, with the optional Cloudflare Worker, on your own Cloudflare account. Keys and tokens belong in Cloudflare secrets or the ignored `.dev.vars` file, never in the repository.
 - Do not include real API keys, tokens, or personal data in a report.
 
+## Content security policy
+
+The Worker sends the policy in `worker/csp.ts` with every response: scripts only from this site, the pinned MediaPipe and Tesseract packages, Google Analytics and Google sign-in, and two inline scripts allowed by hash. `worker/csp.test.ts` fails when a package version or an inline script changes without the policy.
+
 ## Recovery and logs
 
 - **Logs:** the Worker has Cloudflare Workers Logs turned on (`observability` in `wrangler.jsonc`): Cloudflare dashboard, Workers, `chess-experience`, Logs. Each request shows its status, so a burst of 401, 403 or 429 answers is visible there.
